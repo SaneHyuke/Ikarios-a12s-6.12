@@ -44,6 +44,20 @@ config EXYNOS_PMU
 	select MFD_CORE
 	select REGMAP_MMIO
 
+config EXYNOS_PD
+	bool "Exynos power domain support"
+	depends on ARCH_EXYNOS && PM && EXYNOS_PMU
+	select PM_GENERIC_DOMAINS
+	help
+	  Support the Exynos 850 Display Processing Unit power domain.
+
+menuconfig EXYNOS_ACPM
+	tristate "ACPM driver support"
+	depends on ARCH_EXYNOS
+	help
+	  Enable the Exynos Advanced Clock and Power Management IPC transport
+	  and its MFD register access helpers.
+
 # There is no need to enable these drivers for ARMv8
 config EXYNOS_PMU_ARM_DRIVERS
 	bool "Exynos PMU ARMv7-specific driver extensions" if COMPILE_TEST

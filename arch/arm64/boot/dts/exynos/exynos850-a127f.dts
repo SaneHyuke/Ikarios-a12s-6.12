@@ -52,16 +52,6 @@
 		pinctrl-0 = <&nfc_pvdd_pins>;
 	};
 
-	/* S2MPU12 LDO28 stays enabled by the bootloader at 1.8 V. */
-	vdd_ldo28: regulator-ldo28 {
-		compatible = "regulator-fixed";
-		regulator-name = "vdd_ldo28";
-		regulator-min-microvolt = <1800000>;
-		regulator-max-microvolt = <1800000>;
-		regulator-boot-on;
-		regulator-always-on;
-	};
-
 	lcd_fixed_regulator {
 		compatible = "simple-bus";
 
@@ -327,6 +317,15 @@
 };
 
 &pinctrl_peri {
+	pm_wrstbi: pm-wrstbi {
+		samsung,pins = "gpg1-5";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
+		samsung,pin-val = <1>;
+		samsung,pin-con-pdn = <EXYNOS_PIN_PDN_PREV>;
+		samsung,pin-pud-pdn = <EXYNOS_PIN_PULL_NONE>;
+	};
+
 	disp_rst_ctrl: disp-rst-ctrl {
 		samsung,pins = "gpg2-4";
 		samsung,pin-con-pdn = <EXYNOS_PIN_PDN_PREV>;
@@ -452,6 +451,286 @@
 		pinctrl-names = "default", "nfc_nc";
 		pinctrl-0 = <&nfc_en &nfc_firm &nfc_xclkout &nfc_clk_req &nfc_check>;
 		pinctrl-1 = <&nfc_en_nc &nfc_firm_nc &nfc_xclkout_nc &nfc_clk_req_nc>;
+	};
+};
+
+&acpm_mfd_bus {
+	s2mpu12mfd@1f {
+		compatible = "samsung,s2mpu12mfd";
+		reg = <0x1f>;
+		acpm-ipc-channel = <0x02>;
+		i2c-speedy-address;
+		s2mpu12,wakeup = "enabled";
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_SPI 56 IRQ_TYPE_LEVEL_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pm_wrstbi>;
+		wtsr_en = "enabled";
+		smpl_en = "enabled";
+		wtsr_timer_val = <0x03>;
+		smpl_timer_val = <0x00>;
+		check_jigon = <0x00>;
+		init_time,sec = <0x00>;
+		init_time,min = <0x00>;
+		init_time,hour = <0x0c>;
+		init_time,mday = <0x01>;
+		init_time,mon = <0x00>;
+		init_time,year = <0x7a>;
+		init_time,wday = <0x06>;
+		pmic_loop_bw;
+		status = "okay";
+
+		regulators {
+			BUCK1 {
+				regulator-name = "vdd_cpu";
+				regulator-min-microvolt = <0x7a120>;
+				regulator-max-microvolt = <0x124f80>;
+				regulator-always-on;
+				regulator-ramp-delay = <0x1770>;
+				regulator-initial-mode = <0x01>;
+			};
+
+			BUCK2 {
+				regulator-name = "vdd_gpu";
+				regulator-min-microvolt = <0x7a120>;
+				regulator-max-microvolt = <0x124f80>;
+				regulator-always-on;
+				regulator-ramp-delay = <0x1770>;
+				regulator-initial-mode = <0x01>;
+			};
+
+			BUCK4 {
+				regulator-name = "vdd_lldo";
+				regulator-min-microvolt = <0xdbba0>;
+				regulator-max-microvolt = <0x16e360>;
+				regulator-always-on;
+				regulator-ramp-delay = <0x1770>;
+				regulator-initial-mode = <0x03>;
+			};
+
+			BUCK5 {
+				regulator-name = "vdd_mldo";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x200b20>;
+				regulator-always-on;
+				regulator-ramp-delay = <0x1770>;
+				regulator-initial-mode = <0x03>;
+			};
+
+			LDO1 {
+				regulator-name = "vdd_ldo1";
+				regulator-min-microvolt = <0xaae60>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO2 {
+				regulator-name = "vdd_ldo2";
+				regulator-min-microvolt = <0x186a00>;
+				regulator-max-microvolt = <0x1dc130>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO3 {
+				regulator-name = "vdd_ldo3";
+				regulator-min-microvolt = <0xaae60>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO4 {
+				regulator-name = "vdd_ldo4";
+				regulator-min-microvolt = <0x186a00>;
+				regulator-max-microvolt = <0x1dc130>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO5 {
+				regulator-name = "vdd_ldo5";
+				regulator-min-microvolt = <0xaae60>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO6 {
+				regulator-name = "vdd_ldo6";
+				regulator-min-microvolt = <0x7a120>;
+				regulator-max-microvolt = <0x121eac>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO7 {
+				regulator-name = "vdd_ldo7";
+				regulator-min-microvolt = <0xaae60>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO8 {
+				regulator-name = "vdd_ldo8";
+				regulator-min-microvolt = <0x7a120>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO9 {
+				regulator-name = "vdd_ldo9";
+				regulator-min-microvolt = <0x7a120>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO10 {
+				regulator-name = "vqmmc";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x2d0370>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+			};
+
+			LDO11 {
+				regulator-name = "vdd_ldo11";
+				regulator-min-microvolt = <0x325aa0>;
+				regulator-max-microvolt = <0x337f98>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO23 {
+				regulator-name = "vdd_ldo23";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x337f98>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO24 {
+				regulator-name = "vmmc";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x2d0370>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+			};
+
+			LDO25 {
+				regulator-name = "vdd_ldo25";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x337f98>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x00>;
+			};
+
+			LDO26 {
+				regulator-name = "VDD_BTP_3P3";
+				regulator-min-microvolt = <0x325aa0>;
+				regulator-max-microvolt = <0x337f98>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+			};
+
+			LDO27 {
+				regulator-name = "VDD_GRIP_3P3";
+				regulator-min-microvolt = <0x325aa0>;
+				regulator-max-microvolt = <0x325aa0>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO28 {
+				regulator-name = "vdd_ldo28";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x1b7740>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-boot-on;
+			};
+
+			LDO29 {
+				regulator-name = "vdd_ldo29";
+				regulator-min-microvolt = <0xaae60>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+			};
+
+			LDO30 {
+				regulator-name = "VDD_SENSOR_1P8";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x1b7740>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+			};
+
+			LDO31 {
+				regulator-name = "VDD_MOTOR_3P3";
+				regulator-min-microvolt = <0x2dc6c0>;
+				regulator-max-microvolt = <0x2dc6c0>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+			};
+
+			LDO32 {
+				regulator-name = "vdd_ldo32";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x337f98>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+			};
+
+			LDO33 {
+				regulator-name = "vdd_aldo1";
+				regulator-min-microvolt = <0x186a00>;
+				regulator-max-microvolt = <0x1dc130>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO34 {
+				regulator-name = "vdd_aldo2";
+				regulator-min-microvolt = <0x1b7740>;
+				regulator-max-microvolt = <0x337f98>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x03>;
+				regulator-always-on;
+			};
+
+			LDO35 {
+				regulator-name = "vdd_ldo_core";
+				regulator-min-microvolt = <0x186a00>;
+				regulator-max-microvolt = <0x1dc130>;
+				regulator-ramp-delay = <0x2ee0>;
+				regulator-initial-mode = <0x01>;
+				regulator-always-on;
+			};
+
+			LDO36 {
+				regulator-name = "vdd_ldo_buf";
+				regulator-min-microvolt = <0xaae60>;
+				regulator-max-microvolt = <0x13d620>;
+				regulator-ramp-delay = <0x2ee0>;
+			};
+		};
 	};
 };
 

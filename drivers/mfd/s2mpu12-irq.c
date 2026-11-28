@@ -358,9 +358,9 @@ static irqreturn_t s2mpu12_irq_thread(int irq, void *data)
 static int s2mpu12_set_wqueue(struct s2mpu12_dev *s2mpu12)
 {
 	s2mpu12->irq_wqueue = create_singlethread_workqueue("s2mpu12-wqueue");
-	if (!s2mpu12->irq_wqueue) {
+	if (IS_ERR(s2mpu12->irq_wqueue)) {
 		pr_err("%s: fail to create workqueue\n", __func__);
-		return 1;
+		return PTR_ERR(s2mpu12->irq_wqueue);
 	}
 
 	INIT_DELAYED_WORK(&s2mpu12->irq_work, s2mpu12_irq_work_func);
@@ -368,11 +368,12 @@ static int s2mpu12_set_wqueue(struct s2mpu12_dev *s2mpu12)
 	return 0;
 }
 
-static void s2mpu12_set_vgpio_monitor(struct s2mpu12_dev *s2mpu12)
+static int s2mpu12_set_vgpio_monitor(struct s2mpu12_dev *s2mpu12)
 {
 	s2mpu12->mem_base = ioremap(VGPIO_I3C_BASE + VGPIO_MONITOR_ADDR, SZ_32);
-	if (s2mpu12->mem_base == NULL)
-		pr_info("%s: fail to allocate memory\n", __func__);
+	if (!s2mpu12->mem_base)
+		return -ENOMEM;
+	return 0;
 }
 
 int s2mpu12_irq_init(struct s2mpu12_dev *s2mpu12)
@@ -380,18 +381,22 @@ int s2mpu12_irq_init(struct s2mpu12_dev *s2mpu12)
 	int i, ret, cur_irq;
 	u8 i2c_data;
 
-	if (!s2mpu12->irq_base) {
+	if (s2mpu12->irq_base < 0) {
 		dev_err(s2mpu12->dev, "No interrupt base specified.\n");
-		return 0;
+		return -EINVAL;
 	}
 
 	mutex_init(&s2mpu12->irqlock);
 
 	/* Set VGPIO monitor */
-	s2mpu12_set_vgpio_monitor(s2mpu12);
+	ret = s2mpu12_set_vgpio_monitor(s2mpu12);
+	if (ret)
+		return ret;
 
 	/* Set workqueue */
-	s2mpu12_set_wqueue(s2mpu12);
+	ret = s2mpu12_set_wqueue(s2mpu12);
+	if (ret)
+		goto err_map;
 
 	/* Mask individual interrupt sources */
 	for (i = 0; i < S2MPU12_IRQ_GROUP_NR; i++) {
@@ -432,7 +437,7 @@ int s2mpu12_irq_init(struct s2mpu12_dev *s2mpu12)
 	if (ret) {
 		pr_err("%s: %s fail to read intsrc mask reg\n",
 		       MFD_DEV_NAME, __func__);
-		return ret;
+		goto err_wqueue;
 	}
 	i2c_data &= ~(S2MPU12_IRQSRC_PMIC);
 	s2mpu12_write_reg(s2mpu12->i2c, S2MPU12_PMIC_IRQM, i2c_data);
@@ -442,26 +447,47 @@ int s2mpu12_irq_init(struct s2mpu12_dev *s2mpu12)
 
 	/* register irq to gic */
 	s2mpu12->irq = irq_of_parse_and_map(s2mpu12->dev->of_node, 0);
+	if (s2mpu12->irq <= 0) {
+		ret = s2mpu12->irq ? : -EINVAL;
+		goto err_wqueue;
+	}
 	ret = request_threaded_irq(s2mpu12->irq, NULL, s2mpu12_irq_thread,
 				   IRQF_ONESHOT, "s2mpu12-irq", s2mpu12);
-
 	if (ret) {
 		dev_err(s2mpu12->dev, "Failed to request IRQ %d: %d\n",
 			s2mpu12->irq, ret);
-		destroy_workqueue(s2mpu12->irq_wqueue);
-		return ret;
+		goto err_wqueue;
 	}
 
 	return 0;
+
+err_wqueue:
+	cancel_delayed_work_sync(&s2mpu12->irq_work);
+	destroy_workqueue(s2mpu12->irq_wqueue);
+	s2mpu12->irq_wqueue = NULL;
+err_map:
+	iounmap(s2mpu12->mem_base);
+	s2mpu12->mem_base = NULL;
+	return ret;
 }
 
 void s2mpu12_irq_exit(struct s2mpu12_dev *s2mpu12)
 {
-	if (s2mpu12->irq)
+	int i;
+
+	for (i = 0; i < S2MPU12_IRQ_NR; i++)
+		disable_irq(s2mpu12->irq_base + i);
+	if (s2mpu12->irq > 0) {
 		free_irq(s2mpu12->irq, s2mpu12);
-
-	iounmap(s2mpu12->mem_base);
-
-	cancel_delayed_work_sync(&s2mpu12->irq_work);
-	destroy_workqueue(s2mpu12->irq_wqueue);
+		s2mpu12->irq = 0;
+	}
+	if (s2mpu12->mem_base) {
+		iounmap(s2mpu12->mem_base);
+		s2mpu12->mem_base = NULL;
+	}
+	if (s2mpu12->irq_wqueue) {
+		cancel_delayed_work_sync(&s2mpu12->irq_work);
+		destroy_workqueue(s2mpu12->irq_wqueue);
+		s2mpu12->irq_wqueue = NULL;
+	}
 }

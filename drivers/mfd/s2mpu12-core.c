@@ -252,9 +252,6 @@ static int of_s2mpu12_dt(struct device *dev,
 	if (!np)
 		return -EINVAL;
 
-#if IS_ENABLED(CONFIG_EXYNOS_ACPM)
-	acpm_mfd_node = np;
-#endif
 	status = of_get_property(np, "s2mpu12,wakeup", &strlen);
 	if (status == NULL)
 		return -EINVAL;
@@ -405,14 +402,17 @@ static int s2mpu12_i2c_probe(struct i2c_client *i2c)
 		if (!pdata) {
 			dev_err(&i2c->dev, "Failed to allocate memory\n");
 			ret = -ENOMEM;
-			goto err;
+			goto err_free;
 		}
 
 		ret = of_s2mpu12_dt(&i2c->dev, pdata, s2mpu12);
 		if (ret < 0) {
 			dev_err(&i2c->dev, "Failed to get device of_node\n");
-			goto err;
+			goto err_free;
 		}
+#if IS_ENABLED(CONFIG_EXYNOS_ACPM)
+		acpm_mfd_node = i2c->dev.of_node;
+#endif
 
 		i2c->dev.platform_data = pdata;
 	} else
@@ -431,50 +431,53 @@ static int s2mpu12_i2c_probe(struct i2c_client *i2c)
 		if (pdata->irq_base < 0) {
 			pr_err("%s:%s irq_alloc_descs Fail! ret(%d)\n",
 				MFD_DEV_NAME, __func__, pdata->irq_base);
-			ret = -EINVAL;
-			goto err;
+			ret = pdata->irq_base;
+			goto err_free;
 		} else
 			s2mpu12->irq_base = pdata->irq_base;
 
 		s2mpu12->wakeup = pdata->wakeup;
 	} else {
 		ret = -EINVAL;
-		goto err;
+		goto err_free;
 	}
 	mutex_init(&s2mpu12->i2c_lock);
 
 	i2c_set_clientdata(i2c, s2mpu12);
 
 	s2mpu12->pmic = i2c_new_dummy_device(i2c->adapter, I2C_ADDR_PMIC);
+	if (IS_ERR(s2mpu12->pmic)) {
+		ret = PTR_ERR(s2mpu12->pmic);
+		goto err_clients;
+	}
 	s2mpu12->rtc = i2c_new_dummy_device(i2c->adapter, I2C_ADDR_RTC);
+	if (IS_ERR(s2mpu12->rtc)) {
+		ret = PTR_ERR(s2mpu12->rtc);
+		goto err_clients;
+	}
 	s2mpu12->close = i2c_new_dummy_device(i2c->adapter, I2C_ADDR_CLOSE);
-	i2c->addr = I2C_ADDR_TOP;	/* forced COMMON address */
-
-	//if (pdata->use_i2c_speedy) {
-	//	dev_err(s2mpu12->dev, "use_i2c_speedy was true\n");
-	//	s2mpu12->pmic->flags |= I2C_CLIENT_SPEEDY;
-	//	s2mpu12->rtc->flags |= I2C_CLIENT_SPEEDY;
-	//}
+	if (IS_ERR(s2mpu12->close)) {
+		ret = PTR_ERR(s2mpu12->close);
+		goto err_clients;
+	}
+	i2c->addr = I2C_ADDR_TOP;
 
 	i2c_set_clientdata(s2mpu12->pmic, s2mpu12);
 	i2c_set_clientdata(s2mpu12->rtc, s2mpu12);
 	i2c_set_clientdata(s2mpu12->close, s2mpu12);
 
-	if (s2mpu12_read_reg(i2c, S2MPU12_PMIC_CHIPID, &reg_data) < 0) {
-		dev_err(s2mpu12->dev,
-			"device not found on this channel"
-			"(this is not an error)\n");
-		ret = -ENODEV;
-		goto err_w_lock;
-	} else
-		/* print rev */
-		s2mpu12->pmic_rev = reg_data;
+	ret = s2mpu12_read_reg(i2c, S2MPU12_PMIC_CHIPID, &reg_data);
+	if (ret < 0) {
+		dev_err(s2mpu12->dev, "failed to read PMIC chip ID: %d\n", ret);
+		goto err_clients;
+	}
+	s2mpu12->pmic_rev = reg_data;
 
 	pr_info("%s device found: rev.0x%2x\n", __func__, s2mpu12->pmic_rev);
 
 	ret = s2mpu12_irq_init(s2mpu12);
 	if (ret < 0)
-		goto err_irq_init;
+		goto err_clients;
 
 	ret = mfd_add_devices(s2mpu12->dev, -1, s2mpu12_devs,
 			      ARRAY_SIZE(s2mpu12_devs), NULL, 0, NULL);
@@ -486,12 +489,24 @@ static int s2mpu12_i2c_probe(struct i2c_client *i2c)
 	return ret;
 
 err_mfd:
-	mfd_remove_devices(s2mpu12->dev);
-err_irq_init:
-	i2c_unregister_device(s2mpu12->i2c);
-err_w_lock:
+	s2mpu12_irq_exit(s2mpu12);
+err_clients:
+	if (!IS_ERR_OR_NULL(s2mpu12->pmic))
+		i2c_unregister_device(s2mpu12->pmic);
+	if (!IS_ERR_OR_NULL(s2mpu12->rtc))
+		i2c_unregister_device(s2mpu12->rtc);
+	if (!IS_ERR_OR_NULL(s2mpu12->close))
+		i2c_unregister_device(s2mpu12->close);
+	if (s2mpu12->irq_base >= 0)
+		irq_free_descs(s2mpu12->irq_base, S2MPU12_IRQ_NR);
+	i2c_set_clientdata(i2c, NULL);
 	mutex_destroy(&s2mpu12->i2c_lock);
-err:
+#if IS_ENABLED(CONFIG_EXYNOS_ACPM)
+	acpm_mfd_node = NULL;
+#endif
+	kfree(s2mpu12);
+	return ret;
+err_free:
 	kfree(s2mpu12);
 	return ret;
 }
@@ -501,7 +516,17 @@ static void s2mpu12_i2c_remove(struct i2c_client *i2c)
 	struct s2mpu12_dev *s2mpu12 = i2c_get_clientdata(i2c);
 
 	mfd_remove_devices(s2mpu12->dev);
-	i2c_unregister_device(s2mpu12->i2c);
+	s2mpu12_irq_exit(s2mpu12);
+	i2c_unregister_device(s2mpu12->pmic);
+	i2c_unregister_device(s2mpu12->rtc);
+	i2c_unregister_device(s2mpu12->close);
+	irq_free_descs(s2mpu12->irq_base, S2MPU12_IRQ_NR);
+	device_init_wakeup(s2mpu12->dev, false);
+	i2c_set_clientdata(i2c, NULL);
+	mutex_destroy(&s2mpu12->i2c_lock);
+#if IS_ENABLED(CONFIG_EXYNOS_ACPM)
+	acpm_mfd_node = NULL;
+#endif
 	kfree(s2mpu12);
 }
 

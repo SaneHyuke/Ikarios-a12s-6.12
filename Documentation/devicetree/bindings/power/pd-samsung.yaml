@@ -21,6 +21,18 @@ properties:
     enum:
       - samsung,exynos4210-pd
       - samsung,exynos5433-pd
+      - samsung,exynos850-pd
+
+  pd-boot-on:
+    type: boolean
+    description:
+      The domain is powered on by the bootloader and must remain on until
+      its first consumer releases the boot-on vote.
+
+  samsung,need-smc:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description:
+      Secure-monitor identifier used to save and restore the DTZPC context.
 
   reg:
     maxItems: 1
@@ -65,4 +77,12 @@ examples:
         reg = <0x10044060 0x20>;
         #power-domain-cells = <0>;
         label = "MFC";
+    };
+
+    pd_dpu: power-domain@11862000 {
+        compatible = "samsung,exynos850-pd";
+        reg = <0x11862000 0x20>;
+        #power-domain-cells = <0>;
+        pd-boot-on;
+        samsung,need-smc = <0x13010204>;
     };
