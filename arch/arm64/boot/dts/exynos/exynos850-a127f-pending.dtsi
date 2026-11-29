@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Componentes pendentes do SM-A127F.
+ *
+ * Regra: nenhum GPIO, endereço, regulador ou compatível específico do
+ * aparelho sem duas fontes independentes e verificáveis. Todos os nodes
+ * permanecem desativados; os campos comentados são apenas um checklist.
+ */
+
+/ {
+	/*
+	 * Vibrador — driver genérico CONFIG_INPUT_GPIO_VIBRA já compilado.
+	 * Dado pendente — fonte necessária: GPIO, polaridade e event-function
+	 * no DTBO original SM-A127F, cruzados com o kernel A12s aberto.
+	 * Não conectar o GPIO ao motor sem confirmar o circuito.
+	 */
+	vibrator-pending {
+		compatible = "gpio-vibra";
+		status = "disabled";
+		/* gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_HIGH>; */
+		/* pinctrl-names = "default"; */
+		/* pinctrl-0 = <&vibrator_pending_pins>; */
+	};
+
+	/*
+	 * Wi-Fi/Bluetooth — chip, barramento e driver ainda não confirmados.
+	 * Dado pendente — fonte necessária: DTBO original, kernel A12s aberto,
+	 * manifestos vendor e arquivos de firmware fornecidos com a ROM.
+	 * Este node é apenas um checklist; mover para o barramento correto
+	 * depois de identificar o chip e a binding aplicável.
+	 */
+	wifi-bluetooth-pending {
+		status = "disabled";
+		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
+		/* reg = <ENDERECO_OU_CS_A_CONFIRMAR>; */
+		/* firmware-path = "FIRMWARE_A_CONFIRMAR"; */
+		/* reset-gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_LOW>; */
+		/* irq-gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_LOW>; */
+		/* VDD / VDDIO supplies: nomes e reguladores a confirmar. */
+	};
+
+	/*
+	 * Sensores — proximidade, acelerômetro e giroscópio.
+	 * Dado pendente — fonte necessária: nós do DTBO SM-A127F, binding
+	 * upstream de cada sensor e log de enumeração no Android stock.
+	 * Não presumir que todos usam o mesmo barramento I2C.
+	 */
+	sensors-pending {
+		status = "disabled";
+		/* Cada sensor deve virar um filho do barramento confirmado. */
+		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
+		/* reg = <ENDERECO_I2C_A_CONFIRMAR>; */
+		/* interrupts = <GIC_SPI IRQ_A_CONFIRMAR IRQ_TYPE_A_CONFIRMAR>; */
+		/* irq-gpios / reset-gpios / supplies: valores a confirmar. */
+	};
+
+	/*
+	 * Câmera principal — sensor e interface ainda não confirmados.
+	 * Dado pendente — fonte necessária: DTBO original, binding do sensor,
+	 * tabela de módulos/câmeras da ROM e esquemático/documentação pública.
+	 * Este node é um checklist; a estrutura final depende do barramento
+	 * (I2C/CSI) e do driver selecionado.
+	 */
+	camera-main-pending {
+		status = "disabled";
+		/* compatible = "COMPATIVEL_SENSOR_A_CONFIRMAR"; */
+		/* reg = <ENDERECO_I2C_A_CONFIRMAR>; */
+		/* reset-gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_LOW>; */
+		/* clocks / clock-names = "CLOCK_A_CONFIRMAR"; */
+		/* AVDD / DVDD / DOVDD / IOVDD supplies: nomes a confirmar. */
+		/* lens-focus / flash: presença e controle a confirmar. */
+		/* port / data-lanes / link-frequencies / endpoints: a confirmar. */
+	};
+
+	/*
+	 * Impressão digital — sensor, interface e driver não confirmados.
+	 * Dado pendente — fonte necessária: DTBO original, binding do sensor,
+	 * HAL fingerprint da ROM stock e kernel A12s aberto.
+	 */
+	fingerprint-pending {
+		status = "disabled";
+		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
+		/* reg / spi-max-frequency: conforme interface confirmada. */
+		/* irq-gpios / reset-gpios / supplies: valores a confirmar. */
+		/* Habilitar apenas com driver, binding e HAL verificados. */
+	};
+
+	/*
+	 * Modem — chip, interface e protocolo ainda não confirmados.
+	 * Dado pendente — fonte necessária: DTBO original, driver/modem
+	 * remoteproc da ROM stock e documentação do chip.
+	 * Não reutilizar automaticamente DT de outro Exynos 850.
+	 */
+	modem-pending {
+		status = "disabled";
+		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
+		/* memory-region / mboxes / firmware-name: a confirmar. */
+		/* reset / power / wake IRQ GPIOs: valores a confirmar. */
+	};
+};
