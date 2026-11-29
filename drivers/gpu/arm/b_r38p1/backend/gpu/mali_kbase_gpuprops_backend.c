@@ -156,7 +156,9 @@ int kbase_backend_gpuprops_get_features(struct kbase_device *kbdev,
 	int error = 0;
 
 	/* Ensure we can access the GPU registers */
-	kbase_pm_register_access_enable(kbdev);
+	error = kbase_pm_register_access_enable(kbdev);
+	if (error)
+		return error;
 
 	mali_exynos_coherency_set_coherency_feature();
 	coherency_features = kbase_cache_get_coherency_features(kbdev);

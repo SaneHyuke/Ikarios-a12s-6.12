@@ -10,6 +10,7 @@ obj-$(CONFIG_EXYNOS_PMU)	+= exynos-pmu.o
 obj-$(CONFIG_EXYNOS_PD)	+= exynos-pd.o
 obj-$(CONFIG_EXYNOS_ACPM)	+= exynos_acpm.o
 exynos_acpm-y := acpm/acpm_ipc.o acpm/acpm_mfd.o
+exynos_acpm-$(CONFIG_EXYNOS_ACPM_DVFS) += acpm/acpm_dvfs.o
 
 obj-$(CONFIG_EXYNOS_PMU_ARM_DRIVERS)	+= exynos3250-pmu.o exynos4-pmu.o \
 					exynos5250-pmu.o exynos5420-pmu.o

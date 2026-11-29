@@ -244,6 +244,13 @@
 			samsung,need-smc = <0x13010204>;
 		};
 
+		pd_g3d: power-domain@11861d00 {
+			compatible = "samsung,exynos850-g3d-pd";
+			reg = <0x11861d00 0x20>;
+			#power-domain-cells = <0>;
+			samsung,need-smc = <0x11410204>;
+		};
+
 		acpm: acpm@11830000 {
 			compatible = "samsung,exynos-acpm";
 			reg = <0x11830000 0x1000>;
@@ -255,6 +262,13 @@
 			reg = <0x11900000 0x1000 0x02039000 0x30000>;
 			interrupts = <GIC_SPI 49 IRQ_TYPE_LEVEL_HIGH>;
 			initdata-base = <0x7000>;
+			status = "okay";
+		};
+
+		acpm_dvfs: acpm_dvfs {
+			compatible = "samsung,exynos-acpm-dvfs";
+			acpm-ipc-channel = <0x05>;
+			fvmap-offset = <0xa000>;
 			status = "okay";
 		};
 

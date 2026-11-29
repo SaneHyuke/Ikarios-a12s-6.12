@@ -355,8 +355,8 @@ static int gpu_power_on(struct kbase_device *kbdev)
 		return 0;
 	} else {
 		/* Major error.... gpu not powering on? */
-		/* TODO: print some dire warning here */
-		return 0;
+		GPU_LOG(MALI_EXYNOS_ERROR, "failed to power on GPU: %d\n", ret);
+		return ret;
 	}
 }
 
@@ -450,7 +450,12 @@ void mali_exynos_debug_print_info(struct kbase_device *kbdev)
 
 static int mali_exynos_kbase_entrypoint_init(struct kbase_device *kbdev)
 {
-	gpex_platform_init(&kbdev->dev);
+	int ret;
+
+	ret = gpex_platform_init(&kbdev->dev);
+	if (ret)
+		return ret;
+
 	kbdev->platform_context = (void *)gpex_utils_get_exynos_context();
 
 	return 0;

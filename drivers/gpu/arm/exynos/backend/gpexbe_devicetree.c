@@ -108,27 +108,42 @@ static int read_interactive_info_array(void)
 
 static int build_clk_table(void)
 {
-	int array_size = dt_info.gpu_dvfs_table_size.row * dt_info.gpu_dvfs_table_size.col;
+	unsigned int array_size;
 	u32 *raw_table;
+	unsigned int previous_clock = UINT_MAX;
 	int row = 0;
+	int ret;
 
-	if (array_size <= 0) {
-		/* TODO: print error message */
+	if (!dt_info.gpu_dvfs_table_size.row || dt_info.gpu_dvfs_table_size.col < 7 ||
+	    (dt_info.gpu_pmqos_cpu_cluster_num != 2 &&
+	     dt_info.gpu_pmqos_cpu_cluster_num != 3) ||
+	    (dt_info.gpu_pmqos_cpu_cluster_num == 3 && dt_info.gpu_dvfs_table_size.col < 8) ||
+	    dt_info.gpu_dvfs_table_size.row > UINT_MAX / dt_info.gpu_dvfs_table_size.col)
 		return -EINVAL;
-	}
+	array_size = dt_info.gpu_dvfs_table_size.row * dt_info.gpu_dvfs_table_size.col;
 
 	raw_table = kcalloc(array_size, sizeof(*raw_table), GFP_KERNEL);
-
 	if (!raw_table)
 		return -ENOMEM;
 
-	gpexbe_devicetree_read_u32_array("gpu_dvfs_table", raw_table, array_size);
+	ret = gpexbe_devicetree_read_u32_array("gpu_dvfs_table", raw_table, array_size);
+	if (ret)
+		goto err;
 
 	clock_table = kcalloc(dt_info.gpu_dvfs_table_size.row, sizeof(*clock_table), GFP_KERNEL);
+	if (!clock_table) {
+		ret = -ENOMEM;
+		goto err;
+	}
 
 	for (row = 0; row < dt_info.gpu_dvfs_table_size.row; row++) {
 		int table_idx = row * dt_info.gpu_dvfs_table_size.col;
 
+		if (!raw_table[table_idx] || raw_table[table_idx] > previous_clock) {
+			ret = -EINVAL;
+			goto err;
+		}
+		previous_clock = raw_table[table_idx];
 		clock_table[row].clock = raw_table[table_idx];
 		clock_table[row].min_threshold = raw_table[table_idx + 1];
 		clock_table[row].max_threshold = raw_table[table_idx + 2];
@@ -137,6 +152,10 @@ static int build_clk_table(void)
 		clock_table[row].cpu_little_min_freq = raw_table[table_idx + 5];
 
 		if (dt_info.gpu_pmqos_cpu_cluster_num == 3) {
+			if (dt_info.gpu_dvfs_table_size.col < 8) {
+				ret = -EINVAL;
+				goto err;
+			}
 			clock_table[row].cpu_middle_min_freq = raw_table[table_idx + 6];
 			clock_table[row].cpu_big_max_freq =
 				(raw_table[table_idx + 7] ? raw_table[table_idx + 7] : CPU_MAX);
@@ -149,7 +168,7 @@ static int build_clk_table(void)
 				clock_table[row].cpu_middle_min_freq,
 				clock_table[row].cpu_big_max_freq);
 		} else {
-			// Assuming cpu cluster number is 2
+			/* Assuming cpu cluster number is 2 */
 			clock_table[row].cpu_big_max_freq =
 				(raw_table[table_idx + 6] ? raw_table[table_idx + 6] : CPU_MAX);
 
@@ -162,27 +181,46 @@ static int build_clk_table(void)
 		}
 
 #if IS_ENABLED(CONFIG_SOC_EXYNOS2100)
+		if (dt_info.gpu_dvfs_table_size.col < 9) {
+			ret = -EINVAL;
+			goto err;
+		}
 		clock_table[row].llc_ways = raw_table[table_idx + 8];
 #endif
 	}
 
-	//	GPU_LOG(MALI_EXYNOS_WARNING, "G3D %7dKhz ASV is %duV\n", cal_freq, cal_vol);
-
 	kfree(raw_table);
-
 	return 0;
+
+err:
+	kfree(raw_table);
+	kfree(clock_table);
+	clock_table = NULL;
+	return ret;
 }
 
 static int build_cl_pmqos_table(void)
 {
-	int array_size = dt_info.gpu_cl_pmqos_table_size.row * dt_info.gpu_cl_pmqos_table_size.col;
+	unsigned int array_size;
 	u32 *raw_table;
 	int row = 0;
+	int ret;
 
-	if (array_size <= 0) {
+	if (dt_info.gpu_cl_pmqos_table_size.row &&
+	    dt_info.gpu_cl_pmqos_table_size.col != 5)
+		return -EINVAL;
+	if (dt_info.gpu_cl_pmqos_table_size.row > UINT_MAX / 5)
+		return -EINVAL;
+	array_size = dt_info.gpu_cl_pmqos_table_size.row * dt_info.gpu_cl_pmqos_table_size.col;
+
+	if (!array_size) {
 		int num_rows = dt_info.gpu_dvfs_table_size.row;
 
+		if (!num_rows)
+			return -EINVAL;
 		clqos_table = kcalloc(num_rows, sizeof(*clqos_table), GFP_KERNEL);
+		if (!clqos_table)
+			return -ENOMEM;
 
 		for (row = 0; row < num_rows; row++)
 			clqos_table[row].clock = clock_table[row].clock;
@@ -194,14 +232,19 @@ static int build_cl_pmqos_table(void)
 	}
 
 	raw_table = kcalloc(array_size, sizeof(*raw_table), GFP_KERNEL);
-
 	if (!raw_table)
 		return -ENOMEM;
 
-	gpexbe_devicetree_read_u32_array("gpu_cl_pmqos_table", raw_table, array_size);
+	ret = gpexbe_devicetree_read_u32_array("gpu_cl_pmqos_table", raw_table, array_size);
+	if (ret)
+		goto err;
 
 	clqos_table =
 		kcalloc(dt_info.gpu_cl_pmqos_table_size.row, sizeof(*clqos_table), GFP_KERNEL);
+	if (!clqos_table) {
+		ret = -ENOMEM;
+		goto err;
+	}
 
 	for (row = 0; row < dt_info.gpu_cl_pmqos_table_size.row; row++) {
 		int table_idx = row * dt_info.gpu_cl_pmqos_table_size.col;
@@ -214,8 +257,13 @@ static int build_cl_pmqos_table(void)
 	}
 
 	kfree(raw_table);
-
 	return 0;
+
+err:
+	kfree(raw_table);
+	kfree(clqos_table);
+	clqos_table = NULL;
+	return ret;
 }
 
 static void read_from_dt(void)
@@ -310,18 +358,30 @@ gpu_dt *gpexbe_devicetree_get_gpu_dt(void)
 
 int gpexbe_devicetree_init(struct device *dev)
 {
+	int ret;
+
+	if (!dev || !dev->of_node)
+		return -EINVAL;
+
 	dt_info.dev = dev;
 	read_from_dt();
-	build_clk_table();
-	build_cl_pmqos_table();
+	ret = build_clk_table();
+	if (ret)
+		goto err;
+	ret = build_cl_pmqos_table();
+	if (ret)
+		goto err;
 	read_interactive_info_array();
 
 	dt_info.gpu_dvfs_table = clock_table;
 	dt_info.gpu_cl_pmqos_table = clqos_table;
-
 	dt_info.initialized = 1;
 
 	return 0;
+
+err:
+	gpexbe_devicetree_term();
+	return ret;
 }
 
 void gpexbe_devicetree_term(void)

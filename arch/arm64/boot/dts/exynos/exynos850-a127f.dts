@@ -83,12 +83,18 @@
 
 	mali: mali@11500000 {
 		compatible = "arm,mali-bifrost", "arm,mali";
+		power-domains = <&pd_g3d>;
+		g3d_genpd_name = "pd-g3d";
+		gpu_runtime_pm_delay_time = <0x32>;
 		reg = <0x0 0x11500000 0x5000>;
 		interrupts = <GIC_SPI 126 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_SPI 127 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "JOB", "MMU", "GPU";
+		g3d_cmu_cal_id = <0xb040004>;
 		governor = "interactive";
+		interactive_info = <0x5c0a8 0x4b 0x00>;
+		gpu_pmqos_cpu_cluster_num = <0x02>;
 		gpu_dvfs_table_size = <0x06 0x07>;
 		gpu_dvfs_table = <0xf4628 0x5f 0x64 0x01 0x177bb8 0x1e8c50 0x00
 				  0xd32e8 0x50 0x5a 0x01 0x177bb8 0x1e8c50 0x00
