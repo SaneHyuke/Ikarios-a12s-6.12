@@ -1,0 +1,207 @@
+# RiggsDosson — Galaxy A12s (SM-A127F) / Exynos 850 / Linux 6.12
+
+Port do kernel Linux 6.12.x para o Samsung Galaxy A12s (SM-A127F), SoC Exynos 850 / S5E3830.
+
+## Estado atual
+
+- **Build:** o fluxo de compilação gera `vmlinux`, `Image.gz`, o DTB `exynos850-a127f.dtb` e os módulos. O estado anterior do projeto registrou build concluído com sucesso.
+- **Hardware:** **não testado**. Compilar não significa que os dispositivos inicializam ou funcionam no aparelho.
+- **Validação desta alteração:** os placeholders foram adicionados sem ativação de hardware; isto não substitui um novo build completo nem teste no aparelho.
+
+> **Segurança:** nenhum pino, endereço I2C, regulador ou compatível específico do A12s pode ser ativado sem referência cruzada de **pelo menos duas fontes independentes e verificáveis**. Enquanto isso não ocorrer, o node deve permanecer `status = "disabled"`. Um GPIO errado pode danificar o aparelho.
+
+## O que está integrado
+
+| Componente | Driver / configuração | DTS | Status | O que falta |
+|---|---|---|---|---|
+| Base Exynos 850 | `CONFIG_ARCH_EXYNOS`, `CONFIG_SOC_S5E3830` | `exynos850.dtsi` | Integrado; hardware não testado | Validação de boot, memória, clocks e energia |
+| Display / painel | drivers de painel e `EXYNOS_DPU30` | painel NT36525B CTC e DOT | Integrado; hardware não testado | Confirmar variante do painel e imagem estável |
+| Touch | Synaptics TCM, Ilitek e Novatek | nós SPI; Ilitek/Synaptics desativados | Integrado; hardware não testado | Testar painel efetivamente instalado |
+| GPU Mali | `CONFIG_MALI_BIFROST_R38P1=y` | `mali@11500000` | Compila; hardware não testado | Validar DVFS, frequências, memória e userspace |
+| DMA heaps | `CONFIG_DMABUF_HEAPS=y`, `CONFIG_DMABUF_HEAPS_SYSTEM=y` | infraestrutura do kernel | Compila; hardware não testado | Testar alocação e interoperabilidade com GPU/câmera |
+| eMMC | `MMC_DW_EXYNOS` | `&mmc_0` | Integrado; hardware não testado | Testar inicialização e armazenamento |
+| USB | `USB_DWC3`, `USB_DWC3_EXYNOS` | `&usbdrd`, PHY e DWC3 | Integrado; hardware não testado | Validar periférico, host e alimentação |
+| UART | driver Samsung | `&serial_0` | Integrado; hardware não testado | Confirmar console e cabos/níveis usados |
+| PMIC | S2MPU12 e SM5714 | `&acpm_mfd_bus`, `&i2c_3` | Integrado; hardware não testado | Validar reguladores, carga e bateria |
+| Áudio codec | `SND_SOC_SMA1303` | `sma1303@1e` | Integrado; hardware não testado | Validar alto-falante e roteamento de áudio |
+| NFC | `NFC_PN547` | `pn547@2b` | Integrado; hardware não testado | Validar IRQ, firmwares e HAL |
+| Vibrador | `CONFIG_INPUT_GPIO_VIBRA=y` (`gpio-vibra.o`) | `vibrator-pending` | Driver compila; node desativado | GPIO, polaridade, pinctrl e função de evento |
+| Wi-Fi/Bluetooth | ainda não identificado | `wifi-bluetooth-pending` | Desativado | Chip, barramento, driver, firmware e GPIOs |
+| Sensores | drivers ainda não identificados | `sensors-pending` | Desativado | Modelos, binding, barramento, endereços, IRQs e alimentação |
+| Câmera principal | driver ainda não identificado | `camera-main-pending` | Desativado | Sensor, interface, clocks, reset, supplies e endpoints |
+| Ultra-wide / frontal | drivers ainda não identificados | checklist no mesmo DTSI pendente | Desativado | Identificar módulos e repetir verificação por câmera |
+| Impressão digital | driver/HAL ainda não identificados | `fingerprint-pending` | Desativado | Sensor, interface, IRQ, reset, driver, binding e HAL |
+| Modem | driver ainda não identificado | `modem-pending` | Desativado | Chip, interface, firmware, memória, IRQs e energia |
+
+Os símbolos `*_A127F` comentados em `exynos850_a12s_defconfig` são **checklists**, não símbolos Kconfig existentes. Não os trate como opções até que um driver e um Kconfig reais sejam adicionados.
+
+## Placeholders seguros
+
+Os componentes pendentes ficam isolados em:
+
+- `arch/arm64/boot/dts/exynos/exynos850-a127f-pending.dtsi`
+- `arch/arm64/configs/exynos850_a12s_defconfig`
+
+O DTSI é incluído por `exynos850-a127f.dts`. Todos os nodes estão com `status = "disabled"` e os valores físicos estão comentados. Os campos comentados documentam o que precisa ser descoberto; **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados.
+
+Para habilitar um componente:
+
+1. Identifique o chip/modelo e a binding upstream correspondente.
+2. Obtenha duas fontes independentes que confirmem cada pino, endereço, polaridade, clock, regulador e IRQ.
+3. Mova o node para o barramento/controlador correto, com `compatible` e propriedades aceitas pela binding.
+4. Adicione o driver e as opções Kconfig reais.
+5. Mantenha `disabled` durante a revisão e nos testes iniciais.
+6. Documente fontes, procedimento e resultado antes de mudar para `okay`.
+
+## Fontes confiáveis para os dados pendentes
+
+Nenhuma fonte sozinha é suficiente para ativar pinos. A fonte deve ser específica do **SM-A127F** ou ter correspondência de placa comprovada; não use dados de M12/A13 apenas porque o SoC é parecido.
+
+### 1. Vibrador / haptic
+
+Buscar:
+
+- GPIO e polaridade do motor;
+- grupo/linha do controlador GPIO (por exemplo, GPA/GPG, **a confirmar**);
+- pinctrl e função de evento/feedback.
+
+Onde buscar:
+
+- **DTBO original do SM-A127F**, extraído da firmware stock compatível com a revisão do aparelho; é a principal fonte de barramento e pinagem.
+- **Kernel Android A12s aberto**, preferencialmente a árvore e revisão correspondentes à ROM, para confirmar o driver e as propriedades.
+- **Samsung Open Source**: portal oficial `opensource.samsung.com`, procurando o modelo SM-A127F e o pacote de kernel/device tree da build exata. Registre a build e o pacote baixado.
+- **Documentação upstream** do driver `gpio-vibra` e sua binding, para validar o formato das propriedades — não para descobrir a pinagem do aparelho.
+- **Referência comunitária específica do A12s**, apenas como segunda fonte e depois de confrontar com DTBO/kernel.
+
+### 2. Sensores: proximidade, acelerômetro e giroscópio
+
+Buscar:
+
+- modelo e `compatible` de cada sensor;
+- controlador I2C e endereço de 7 bits;
+- IRQ: pino GPIO ou interrupção do controlador, tipo e polaridade;
+- alimentação, reset, clock e pinctrl;
+- se acelerômetro e giroscópio estão no mesmo chip.
+
+Onde buscar:
+
+- DTBO original SM-A127F: nós filhos de `i2c*`, propriedades `reg`, `interrupts`, GPIOs e supplies.
+- Kernel Android A12s aberto: driver, binding, tabela de dispositivos e logs de probe.
+- Samsung Open Source, usando a build/modelo exatos.
+- Binding upstream de cada sensor identificado, para interpretar as propriedades.
+- Logs do Android stock obtidos no próprio aparelho (`dmesg`, `logcat` quando acessível), comparados com os nós do DTBO.
+
+### 3. Câmeras principal, ultra-wide e frontal
+
+Buscar, separadamente para cada módulo:
+
+- modelo do sensor e do módulo;
+- interface (I2C/CSI), endereço I2C quando aplicável;
+- `reset-gpios`, `powerdown-gpios` e polaridade;
+- clocks, frequências e `clock-names`;
+- reguladores AVDD, DVDD, DOVDD e IOVDD, com tensões;
+- CSI port, data-lanes, link-frequencies e endpoints;
+- foco automático e flash, se presentes.
+
+Onde buscar:
+
+- DTBO original: nós de câmera, `camera`/`sensor`, endpoints CSI, clocks e supplies.
+- Kernel Android A12s aberto: driver do sensor, board file, binding e tabelas de módulos.
+- Samsung Open Source, build SM-A127F correspondente.
+- ROM/vendor stock: manifestos, arquivos de configuração de câmera e bibliotecas que identificam os sensores.
+- Binding upstream do sensor e do controlador CSI identificados.
+- Fotos da placa ou documentação pública de reparo **somente como pista**, nunca como prova única de sinal elétrico.
+
+### 4. Wi-Fi / Bluetooth
+
+Buscar:
+
+- chip e interface (SDIO/UART/USB/PCIe, a confirmar);
+- driver e `compatible`;
+- nome exato do firmware Wi-Fi e Bluetooth;
+- `reset-gpios`, `irq-gpios`, wake e clock requests;
+- alimentação, reguladores e pinctrl.
+
+Onde buscar:
+
+- DTBO original: nó Wi-Fi/BT, barramento, GPIOs e `firmware-name`/`firmware-path`.
+- Kernel Android A12s aberto: driver, headers e arquitetura do chip.
+- Partições/vendor da ROM stock: firmwares, manifestos e arquivos de configuração; confira hashes/versão da build.
+- Samsung Open Source, build e modelo exatos.
+- Documentação do driver/firmware identificado, para naming e formato — sem assumir compatibilidade entre chips.
+
+### 5. Impressão digital
+
+Buscar:
+
+- modelo do sensor;
+- interface (SPI/I2C, a confirmar) e endereço/CS;
+- IRQ, reset, alimentação e clock;
+- driver, binding e HAL usados pela ROM.
+
+Onde buscar:
+
+- DTBO original e kernel Android A12s aberto.
+- Samsung Open Source, build SM-A127F correspondente.
+- Partições vendor/system da ROM stock: HAL `fingerprint`, serviço, manifesto VINTL, bibliotecas e init `.rc`.
+- Binding upstream e documentação do sensor depois da identificação.
+
+A existência de um HAL não prova o modelo do sensor; cruze os dados.
+
+### 6. Modem
+
+Buscar:
+
+- chip/modem e interface com o AP;
+- driver, `compatible` e protocolo;
+- firmware, memory-region, mailboxes;
+- reset, power, wake IRQ e alimentação.
+
+Onde buscar:
+
+- DTBO original e kernel Android A12s aberto.
+- Samsung Open Source, build SM-A127F correspondente.
+- ROM/vendor stock: firmwares, configuração de rádio e serviços de modem.
+- Documentação do modem/controlador identificado.
+
+Não copie nós de modem de outro aparelho Exynos 850 sem comprovar a mesma placa e revisão.
+
+## Build
+
+Requisitos: Linux, Clang/LLD compatível, `make`, `tar` e `gzip`. O script usa `../toolchains/clang/host/linux-x86/clang-r614150` por padrão; é possível sobrescrever `CLANG_DIR`.
+
+```bash
+./build_kernel.sh
+```
+
+Saídas esperadas:
+
+- `arch/arm64/boot/Image.gz`
+- `arch/arm64/boot/dts/exynos/exynos850-a127f.dtb`
+- `out/a12s/a12s-modules.tar.gz`
+
+Para validar apenas o device tree após mudanças nos placeholders:
+
+```bash
+make ARCH=arm64 LLVM=1 exynos/exynos850-a127f.dtb
+```
+
+Isso valida sintestrutura do DTS, **não** a segurança elétrica nem a funcionalidade.
+
+## Como colaborar
+
+Abra uma issue no repositório do projeto com:
+
+- modelo exato (`SM-A127F`) e build/versão da ROM stock;
+- componente e dado investigado;
+- **duas fontes independentes**, com links, commit/build e caminho do arquivo;
+- trecho do DTBO/kernel que comprova o valor;
+- binding upstream usada para interpretar a propriedade;
+- logs de teste no hardware, quando existirem;
+- resultado esperado e riscos identificados.
+
+Não envie dumps proprietários sem verificar a licença. Para propor mudança, mantenha o componente desativado até a revisão das fontes. A discussion/issue é o lugar para evidências; alterações de pinagem exigem também teste controlado no aparelho.
+
+## Aviso final
+
+Este projeto não fornece garantia de boot ou funcionamento. GPIO, alimentação e reset incorretos podem causar curto, aquecimento ou dano permanente. Não use `okay` como forma de “testar”: primeiro confirme as fontes, depois valide em ambiente controlado.
