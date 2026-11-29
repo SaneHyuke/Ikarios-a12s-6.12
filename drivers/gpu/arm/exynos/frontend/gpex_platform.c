@@ -50,9 +50,12 @@
 
 int gpex_platform_init(struct device **dev)
 {
-	/* TODO: check return value */
+	int ret;
+
 	/* TODO: becareful with order */
-	gpexbe_devicetree_init(*dev);
+	ret = gpexbe_devicetree_init(*dev);
+	if (ret)
+		return ret;
 	gpex_utils_init(dev);
 	gpex_debug_init(dev);
 
@@ -68,17 +71,29 @@ int gpex_platform_init(struct device **dev)
 
 	gpexbe_llc_coherency_init(dev);
 
-	gpexbe_pm_init();
-	gpexbe_clock_init();
-	gpex_pm_init();
-	gpex_clock_init(dev);
+	ret = gpexbe_pm_init();
+	if (ret)
+		goto err_backend_pm;
+	ret = gpexbe_clock_init();
+	if (ret) {
+		gpexbe_clock_term();
+		goto err_backend_pm;
+	}
+	ret = gpex_pm_init();
+	if (ret)
+		goto err_pm;
+	ret = gpex_clock_init(dev);
+	if (ret)
+		goto err_clock;
 
 	gpexbe_qos_init();
 	gpexbe_bts_init();
 	gpex_qos_init();
 
 	gpex_ifpo_init();
-	gpex_dvfs_init(dev);
+	ret = gpex_dvfs_init(dev);
+	if (ret)
+		goto err_clock;
 	gpexbe_smc_init();
 	gpex_cmar_sched_init();
 	gpex_tsg_init(dev);
@@ -94,6 +109,24 @@ int gpex_platform_init(struct device **dev)
 	gpex_utils_sysfs_device_files_create();
 
 	return 0;
+
+err_clock:
+	gpex_clock_term();
+	gpexbe_clock_term();
+err_pm:
+	gpex_pm_term();
+err_backend_pm:
+	gpexbe_pm_term();
+	gpexbe_llc_coherency_term();
+	gpexbe_notifier_term();
+	gpex_thermal_term();
+	gpexbe_debug_term();
+	gpex_gts_term();
+	gpex_clboost_term();
+	gpexbe_utilization_term();
+	gpexbe_devicetree_term();
+	gpex_utils_term();
+	return ret;
 }
 
 void gpex_platform_term(void)
@@ -133,5 +166,6 @@ void gpex_platform_term(void)
 
 	gpex_clboost_term();
 	gpexbe_utilization_term();
+	gpexbe_devicetree_term();
 	gpex_utils_term();
 }

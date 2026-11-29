@@ -10,8 +10,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, you can access it online at
@@ -20,17 +20,7 @@
 
 #include <errno.h>
 
-/* TODO: separate cal-if and pmu-if dependent stuff */
-#include <soc/samsung/cal-if.h>
 #include <soc/samsung/exynos-pd.h>
-#include <linux/of.h>
-
-#if IS_ENABLED(CONFIG_EXYNOS_PMU)
-#include <soc/samsung/exynos-pmu.h>
-#endif
-#if IS_ENABLED(CONFIG_EXYNOS_PMU_IF)
-#include <soc/samsung/exynos-pmu-if.h>
-#endif
 
 #include <gpex_utils.h>
 #include <gpexbe_devicetree.h>
@@ -38,44 +28,18 @@
 #include <gpexbe_pm.h>
 
 static struct exynos_pm_domain *exynos_pm_domain;
-static unsigned int gpu_pmu_status_reg_offset;
-static unsigned int gpu_pmu_status_local_pwr_mask;
-
-static struct exynos_pm_domain *gpu_get_pm_domain(const char *g3d_genpd_name)
-{
-	struct platform_device *pdev = NULL;
-	struct device_node *np = NULL;
-	struct exynos_pm_domain *pd_temp, *pd = NULL;
-
-	for_each_compatible_node (np, NULL, "samsung,exynos-pd") {
-		if (!of_device_is_available(np))
-			continue;
-
-		pdev = of_find_device_by_node(np);
-		pd_temp = (struct exynos_pm_domain *)platform_get_drvdata(pdev);
-		if (!strcmp(g3d_genpd_name, (const char *)(pd_temp->genpd.name))) {
-			pd = pd_temp;
-			break;
-		}
-	}
-
-	if (pd == NULL)
-		GPU_LOG(MALI_EXYNOS_ERROR, "%s: g3d pm_domain is null\n", __func__);
-
-	return pd;
-}
 
 int gpexbe_pm_get_status(void)
 {
-	int ret = 0;
-	unsigned int val = 0xf;
+	int status;
 
-	exynos_pmu_read(gpu_pmu_status_reg_offset, &val);
+	if (!exynos_pm_domain)
+		return 0;
 
-	ret = ((val & gpu_pmu_status_local_pwr_mask) == gpu_pmu_status_local_pwr_mask) ? 1 : 0;
-
-	return ret;
+	status = exynos_pd_status(exynos_pm_domain);
+	return status > 0 ? 1 : 0;
 }
+
 struct exynos_pm_domain *gpexbe_pm_get_exynos_pm_domain(void)
 {
 	return exynos_pm_domain;
@@ -83,75 +47,38 @@ struct exynos_pm_domain *gpexbe_pm_get_exynos_pm_domain(void)
 
 void gpexbe_pm_access_lock(void)
 {
-	//DEBUG_ASSERT(exynos_pm_domain)
-	mutex_lock(&exynos_pm_domain->access_lock);
+	if (exynos_pm_domain)
+		mutex_lock(&exynos_pm_domain->access_lock);
 }
 
 void gpexbe_pm_access_unlock(void)
 {
-	//DEBUG_ASSERT(exynos_pm_domain)
-	mutex_unlock(&exynos_pm_domain->access_lock);
-}
-
-static int gpexbe_pm_pd_control(int target_status)
-{
-	int status;
-
-	gpexbe_pm_access_lock();
-
-	status = cal_pd_status(exynos_pm_domain->cal_pdid);
-	if (status == target_status) {
-		gpexbe_pm_access_unlock();
-		GPU_LOG(MALI_EXYNOS_DEBUG,
-			"%s: status checking : Already gpu inter frame power %d\n", __func__,
-			target_status);
-		return 0;
-	}
-
-	if (cal_pd_control(exynos_pm_domain->cal_pdid, target_status) != 0) {
-		gpexbe_pm_access_unlock();
-		GPU_LOG(MALI_EXYNOS_ERROR, "%s: failed to gpu inter frame power %d\n", __func__,
-			target_status);
-		return -1;
-	}
-
-	status = cal_pd_status(exynos_pm_domain->cal_pdid);
-	if (status != target_status) {
-		gpexbe_pm_access_unlock();
-		GPU_LOG(MALI_EXYNOS_ERROR, "%s: status error : gpu inter frame power %d\n",
-			__func__, target_status);
-		return -1;
-	}
-
-	gpexbe_pm_access_unlock();
-	GPU_LOG_DETAILED(MALI_EXYNOS_DEBUG, LSI_IFPM_POWER_ON, 0u, 0u,
-			 "gpu inter frame power on\n");
-
-	return 0;
+	if (exynos_pm_domain)
+		mutex_unlock(&exynos_pm_domain->access_lock);
 }
 
 int gpexbe_pm_pd_control_up(void)
 {
-	return gpexbe_pm_pd_control(1);
+	/* IFPO is deprecated and is not enabled for S5E3830. */
+	return -EOPNOTSUPP;
 }
 
 int gpexbe_pm_pd_control_down(void)
 {
-	return gpexbe_pm_pd_control(0);
+	/* IFPO is deprecated and is not enabled for S5E3830. */
+	return -EOPNOTSUPP;
 }
 
 int gpexbe_pm_init(void)
 {
-	const char *g3d_genpd_name;
+	const char *g3d_genpd_name = gpexbe_devicetree_get_str(g3d_genpd_name);
 
-	g3d_genpd_name = gpexbe_devicetree_get_str(g3d_genpd_name);
-	exynos_pm_domain = gpu_get_pm_domain(g3d_genpd_name);
-
-	gpu_pmu_status_reg_offset = gpexbe_devicetree_get_int(gpu_pmu_status_reg_offset);
-	gpu_pmu_status_local_pwr_mask = gpexbe_devicetree_get_int(gpu_pmu_status_local_pwr_mask);
-
-	if (!exynos_pm_domain)
+	if (!g3d_genpd_name)
 		return -EINVAL;
+
+	exynos_pm_domain = exynos_pd_lookup_name(g3d_genpd_name);
+	if (!exynos_pm_domain)
+		return -EPROBE_DEFER;
 
 	return 0;
 }

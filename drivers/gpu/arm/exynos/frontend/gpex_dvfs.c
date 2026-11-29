@@ -38,16 +38,29 @@ static struct dvfs_info dvfs;
 static int gpu_dvfs_handler_init(void);
 static int gpu_dvfs_handler_deinit(void);
 
-static void gpex_dvfs_context_init(struct device **dev)
+static int gpex_dvfs_context_init(struct device **dev)
 {
 	int i;
+	unsigned int previous_clock = UINT_MAX;
 	const char *of_string;
 	gpu_dt *dt = gpexbe_devicetree_get_gpu_dt();
+
+	if (!dt || !dt->governor || !dt->gpu_dvfs_table || !dt->gpu_dvfs_table_size.row)
+		return -EINVAL;
+
 	dvfs.kbdev = container_of(dev, struct kbase_device, dev);
 	dvfs.table_size = dt->gpu_dvfs_table_size.row;
 	dvfs.table = kcalloc(dvfs.table_size, sizeof(*dvfs.table), GFP_KERNEL);
+	if (!dvfs.table) {
+		dvfs.kbdev = NULL;
+		return -ENOMEM;
+	}
 
 	for (i = 0; i < dvfs.table_size; i++) {
+		if (!dt->gpu_dvfs_table[i].clock ||
+		    dt->gpu_dvfs_table[i].clock > previous_clock)
+			goto err;
+		previous_clock = dt->gpu_dvfs_table[i].clock;
 		dvfs.table[i].clock = dt->gpu_dvfs_table[i].clock;
 		dvfs.table[i].voltage = 0; // get it from gpex_clock
 		dvfs.table[i].min_threshold = dt->gpu_dvfs_table[i].min_threshold;
@@ -77,12 +90,25 @@ static void gpex_dvfs_context_init(struct device **dev)
 		dvfs.governor_type = G3D_DVFS_GOVERNOR_DEFAULT;
 	}
 
-	for (i = 0; i < G3D_MAX_GOVERNOR_NUM; i++) {
-		gpu_dvfs_update_start_clk(i, gpex_clock_get_boot_clock());
-	}
-
 	dvfs.gpu_dvfs_config_clock = gpexbe_devicetree_get_int(gpu_dvfs_bl_config_clock);
 	dvfs.polling_speed = gpexbe_devicetree_get_int(gpu_dvfs_polling_time);
+	if (gpex_clock_get_table_idx(dvfs.gpu_dvfs_config_clock) < 0 ||
+	    gpex_clock_get_table_idx(gpex_clock_get_boot_clock()) < 0 ||
+	    dvfs.polling_speed < GPEX_DVFS_MIN_POLLING_SPEED ||
+	    dvfs.polling_speed > GPEX_DVFS_MAX_POLLING_SPEED)
+		goto err;
+
+	for (i = 0; i < G3D_MAX_GOVERNOR_NUM; i++)
+		gpu_dvfs_update_start_clk(i, gpex_clock_get_boot_clock());
+
+	return 0;
+
+err:
+	kfree(dvfs.table);
+	dvfs.table = NULL;
+	dvfs.table_size = 0;
+	dvfs.kbdev = NULL;
+	return -EINVAL;
 }
 
 static int gpu_dvfs_calculate_env_data(void)
@@ -117,9 +143,14 @@ static int kbase_platform_dvfs_event(u32 utilisation)
 	mutex_lock(&dvfs.handler_lock);
 	if (gpex_pm_get_status(true)) {
 		int clk = 0;
+		int ret;
+
 		gpu_dvfs_calculate_env_data();
 		clk = gpu_dvfs_decide_next_freq(dvfs.env_data.utilization);
-		gpex_clock_set(clk);
+		ret = gpex_clock_set(clk);
+		if (ret)
+			GPU_LOG(MALI_EXYNOS_ERROR, "failed to set GPU clock %d: %d\n", clk,
+				ret);
 	}
 	mutex_unlock(&dvfs.handler_lock);
 
@@ -149,27 +180,34 @@ static void gpu_dvfs_timer_control(bool timer_state)
 {
 	unsigned long flags;
 
-	if (!dvfs.status) {
+	mutex_lock(&dvfs.timer_lock);
+	if (!READ_ONCE(dvfs.status)) {
 		GPU_LOG(MALI_EXYNOS_ERROR, "%s: DVFS is disabled\n", __func__);
-		return;
-	}
-	if (dvfs.timer_active && !timer_state) {
-		cancel_delayed_work(&dvfs.dvfs_work);
-		flush_workqueue(dvfs.dvfs_wq);
-	} else if (!dvfs.timer_active && timer_state) {
-		gpex_qos_set_from_clock(gpex_clock_get_cur_clock());
-
-		queue_delayed_work_on(0, dvfs.dvfs_wq, &dvfs.dvfs_work,
-				      msecs_to_jiffies(dvfs.polling_speed));
-		spin_lock_irqsave(&dvfs.spinlock, flags);
-		dvfs.down_requirement = dvfs.table[dvfs.step].down_staycount;
-		dvfs.interactive.delay_count = 0;
-		spin_unlock_irqrestore(&dvfs.spinlock, flags);
+		goto out;
 	}
 
 	spin_lock_irqsave(&dvfs.spinlock, flags);
+	if (dvfs.timer_active == timer_state) {
+		spin_unlock_irqrestore(&dvfs.spinlock, flags);
+		goto out;
+	}
 	dvfs.timer_active = timer_state;
+	if (timer_state) {
+		dvfs.down_requirement = dvfs.table[dvfs.step].down_staycount;
+		dvfs.interactive.delay_count = 0;
+	}
 	spin_unlock_irqrestore(&dvfs.spinlock, flags);
+
+	if (timer_state) {
+		gpex_qos_set_from_clock(gpex_clock_get_cur_clock());
+		queue_delayed_work_on(0, dvfs.dvfs_wq, &dvfs.dvfs_work,
+				      msecs_to_jiffies(dvfs.polling_speed));
+	} else {
+		cancel_delayed_work(&dvfs.dvfs_work);
+		flush_workqueue(dvfs.dvfs_wq);
+	}
+out:
+	mutex_unlock(&dvfs.timer_lock);
 }
 
 void gpex_dvfs_start(void)
@@ -200,12 +238,19 @@ int gpex_dvfs_set_polling_speed(int polling_speed)
 
 static int gpu_dvfs_on_off(bool enable)
 {
-	/* TODO get proper return values from gpu_dvfs_handler_init */
+	int ret = 0;
+
+	mutex_lock(&dvfs.lifecycle_lock);
+
 	if (enable && !dvfs.status) {
 		mutex_lock(&dvfs.handler_lock);
-		gpex_clock_set(gpex_clock_get_cur_clock());
-		gpu_dvfs_handler_init();
+		ret = gpex_clock_set(gpex_clock_get_cur_clock());
+		if (ret)
+			goto out_handler;
+		ret = gpu_dvfs_handler_init();
 		mutex_unlock(&dvfs.handler_lock);
+		if (ret)
+			goto out;
 
 		gpex_dvfs_start();
 	} else if (!enable && dvfs.status) {
@@ -213,11 +258,19 @@ static int gpu_dvfs_on_off(bool enable)
 
 		mutex_lock(&dvfs.handler_lock);
 		gpu_dvfs_handler_deinit();
-		gpex_clock_set(dvfs.gpu_dvfs_config_clock);
+		ret = gpex_clock_set(dvfs.gpu_dvfs_config_clock);
 		mutex_unlock(&dvfs.handler_lock);
+		if (ret)
+			goto out;
 	}
 
-	return 0;
+out:
+	mutex_unlock(&dvfs.lifecycle_lock);
+	return ret;
+
+out_handler:
+	mutex_unlock(&dvfs.handler_lock);
+	goto out;
 }
 
 int gpex_dvfs_enable(void)
@@ -232,12 +285,13 @@ int gpex_dvfs_disable(void)
 
 static int gpu_dvfs_handler_init(void)
 {
-	if (!dvfs.status)
-		dvfs.status = true;
+	int ret;
 
-	gpex_clock_set(dvfs.table[dvfs.step].clock);
+	ret = gpex_clock_set(dvfs.table[dvfs.step].clock);
+	if (ret)
+		return ret;
 
-	dvfs.timer_active = true;
+	WRITE_ONCE(dvfs.status, true);
 
 	GPU_LOG(MALI_EXYNOS_INFO, "dvfs handler initialized\n");
 	return 0;
@@ -245,10 +299,7 @@ static int gpu_dvfs_handler_init(void)
 
 static int gpu_dvfs_handler_deinit(void)
 {
-	if (dvfs.status)
-		dvfs.status = false;
-
-	dvfs.timer_active = false;
+	WRITE_ONCE(dvfs.status, false);
 
 	GPU_LOG(MALI_EXYNOS_INFO, "dvfs handler de-initialized\n");
 	return 0;
@@ -258,54 +309,98 @@ static int gpu_pm_metrics_init(void)
 {
 	INIT_DELAYED_WORK(&dvfs.dvfs_work, dvfs_callback);
 	dvfs.dvfs_wq = create_workqueue("g3d_dvfs");
-
-	queue_delayed_work_on(0, dvfs.dvfs_wq, &dvfs.dvfs_work,
-			      msecs_to_jiffies(dvfs.polling_speed));
+	if (!dvfs.dvfs_wq)
+		return -ENOMEM;
 
 	return 0;
 }
 
 static void gpu_pm_metrics_term(void)
 {
+	if (!dvfs.dvfs_wq)
+		return;
 	cancel_delayed_work(&dvfs.dvfs_work);
 	flush_workqueue(dvfs.dvfs_wq);
 	destroy_workqueue(dvfs.dvfs_wq);
+	dvfs.dvfs_wq = NULL;
 }
 
 int gpex_dvfs_init(struct device **dev)
 {
+	int ret;
+
 	spin_lock_init(&dvfs.spinlock);
 	mutex_init(&dvfs.handler_lock);
+	mutex_init(&dvfs.timer_lock);
+	mutex_init(&dvfs.lifecycle_lock);
 
-	gpex_dvfs_context_init(dev);
+	ret = gpex_dvfs_context_init(dev);
+	if (ret)
+		return ret;
 
-	gpu_dvfs_governor_init(&dvfs);
+	ret = gpu_dvfs_governor_init(&dvfs);
+	if (ret || dvfs.step < 0 || dvfs.step >= dvfs.table_size) {
+		ret = ret ? ret : -EINVAL;
+		goto err_table;
+	}
 
-	gpu_dvfs_handler_init();
+	ret = gpu_dvfs_handler_init();
+	if (ret)
+		goto err_table;
 
-	/* dvfs wq start */
-	gpu_pm_metrics_init();
+	ret = gpu_pm_metrics_init();
+	if (ret)
+		goto err_handler;
 
-	gpex_dvfs_sysfs_init(&dvfs);
+	ret = gpex_dvfs_sysfs_init(&dvfs);
+	if (ret)
+		goto err_metrics;
 
-	gpex_dvfs_external_init(&dvfs);
+	ret = gpex_dvfs_external_init(&dvfs);
+	if (ret)
+		goto err_sysfs;
 
+	gpex_dvfs_start();
 	gpex_utils_get_exynos_context()->dvfs = &dvfs;
 
 	return 0;
+
+err_sysfs:
+	/* The sysfs implementation currently has no teardown callback. */
+err_metrics:
+	gpu_pm_metrics_term();
+err_handler:
+	gpu_dvfs_handler_deinit();
+err_table:
+	kfree(dvfs.table);
+	dvfs.table = NULL;
+	dvfs.table_size = 0;
+	dvfs.kbdev = NULL;
+	return ret;
 }
 
 void gpex_dvfs_term(void)
 {
 	/* DVFS stuff */
-	gpu_pm_metrics_term();
+	mutex_lock(&dvfs.lifecycle_lock);
+	if (dvfs.status)
+		gpex_dvfs_stop();
+
+	mutex_lock(&dvfs.handler_lock);
 	gpu_dvfs_handler_deinit();
+	mutex_unlock(&dvfs.handler_lock);
+	gpu_pm_metrics_term();
+	kfree(dvfs.table);
+	dvfs.table = NULL;
+	dvfs.table_size = 0;
 	dvfs.kbdev = NULL;
+	gpex_utils_get_exynos_context()->dvfs = NULL;
+	mutex_unlock(&dvfs.lifecycle_lock);
 }
 
 int gpex_dvfs_get_status(void)
 {
-	return dvfs.status;
+	return READ_ONCE(dvfs.status);
 }
 
 int gpex_dvfs_get_governor_type(void)

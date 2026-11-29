@@ -88,5 +88,6 @@ struct acpm_ipc_info {
 
 bool acpm_ipc_range_valid(const struct acpm_ipc_info *ipc, u32 offset, u32 size);
 struct acpm_ipc_channel *acpm_ipc_find_channel(struct device_node *np);
+void __iomem *acpm_ipc_get_sram(struct device_node *np, resource_size_t *size);
 
 #endif

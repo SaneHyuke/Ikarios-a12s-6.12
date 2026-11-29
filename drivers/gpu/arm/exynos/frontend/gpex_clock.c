@@ -78,52 +78,78 @@ u64 gpex_clock_get_time_busy(int level)
  ******************************************/
 static int gpex_clock_update_config_data_from_dt(void)
 {
-	int ret = 0;
 	struct freq_volt *fv_array;
+	dt_clock_item *dt_clock_table = gpexbe_devicetree_get_clock_table();
 	int asv_lv_num;
 	int i, j;
+	int ret;
 
 	clk_info.gpu_max_clock = gpexbe_devicetree_get_int(gpu_max_clock);
 	clk_info.gpu_min_clock = gpexbe_devicetree_get_int(gpu_min_clock);
 	clk_info.boot_clock = gpexbe_clock_get_boot_freq();
 	clk_info.gpu_max_clock_limit = gpexbe_clock_get_max_freq();
-
-	/* TODO: rename the table_size variable to something more sensible like  row_cnt */
 	clk_info.table_size = gpexbe_devicetree_get_int(gpu_dvfs_table_size.row);
-	clk_info.table = kcalloc(clk_info.table_size, sizeof(gpu_clock_info), GFP_KERNEL);
+
+	if (!dt_clock_table || clk_info.table_size <= 0 || !clk_info.gpu_max_clock ||
+	    !clk_info.gpu_min_clock || !clk_info.boot_clock || !clk_info.gpu_max_clock_limit)
+		return -EINVAL;
+
+	clk_info.table = kcalloc(clk_info.table_size, sizeof(*clk_info.table), GFP_KERNEL);
+	if (!clk_info.table)
+		return -ENOMEM;
+
+	clk_info.cur_clock = clk_info.boot_clock;
+	for (i = 0; i < clk_info.table_size; i++)
+		clk_info.table[i].clock = dt_clock_table[i].clock;
 
 	asv_lv_num = gpexbe_clock_get_level_num();
-	fv_array = kcalloc(asv_lv_num, sizeof(*fv_array), GFP_KERNEL);
+	if (asv_lv_num <= 0)
+		return -ENODEV;
 
+	fv_array = kcalloc(asv_lv_num, sizeof(*fv_array), GFP_KERNEL);
 	if (!fv_array)
 		return -ENOMEM;
 
 	ret = gpexbe_clock_get_rate_asv_table(fv_array, asv_lv_num);
-	if (!ret)
-		GPU_LOG(MALI_EXYNOS_ERROR, "Failed to get G3D ASV table from CAL IF\n");
+	if (ret != asv_lv_num) {
+		kfree(fv_array);
+		return ret < 0 ? ret : -EIO;
+	}
 
-	for (i = 0; i < asv_lv_num; i++) {
-		int cal_freq = fv_array[i].freq;
-		int cal_vol = fv_array[i].volt;
-		dt_clock_item *dt_clock_table = gpexbe_devicetree_get_clock_table();
+	for (i = 0; i < clk_info.table_size; i++) {
+		int voltage = 0;
+		bool matched = false;
 
-		if (cal_freq <= clk_info.gpu_max_clock && cal_freq >= clk_info.gpu_min_clock) {
-			for (j = 0; j < clk_info.table_size; j++) {
-				if (cal_freq == dt_clock_table[j].clock) {
-					clk_info.table[j].clock = cal_freq;
-					clk_info.table[j].voltage = cal_vol;
-				}
-			}
+		for (j = 0; j < asv_lv_num; j++) {
+			if (fv_array[j].freq != clk_info.table[i].clock)
+				continue;
+			voltage = fv_array[j].volt;
+			matched = true;
+			break;
 		}
+
+		if (!matched) {
+			if (clk_info.table[i].clock > fv_array[0].freq)
+				voltage = fv_array[0].volt;
+			else if (clk_info.table[i].clock < fv_array[asv_lv_num - 1].freq)
+				voltage = fv_array[asv_lv_num - 1].volt;
+		}
+
+		if (clk_info.table[i].clock >= clk_info.gpu_min_clock &&
+		    clk_info.table[i].clock <= clk_info.gpu_max_clock && !voltage) {
+			kfree(fv_array);
+			return -EINVAL;
+		}
+		clk_info.table[i].voltage = voltage;
 	}
 
 	kfree(fv_array);
-
 	return 0;
 }
 
 static int set_clock_using_calapi(int clk)
 {
+	int actual_clock;
 	int ret = 0;
 
 	gpex_pm_lock();
@@ -147,14 +173,17 @@ static int set_clock_using_calapi(int clk)
 
 	gpexbe_debug_dbg_snapshot_freq_in(clk_info.cur_clock, clk);
 
-	gpexbe_clock_set_rate(clk);
+	ret = gpexbe_clock_set_rate(clk);
+	if (ret)
+		goto err;
 
 	gpexbe_debug_dbg_snapshot_freq_out(clk_info.cur_clock, clk);
 
-	clk_info.cur_clock = gpexbe_clock_get_rate();
+	actual_clock = gpexbe_clock_get_rate();
+	clk_info.cur_clock = actual_clock > 0 ? actual_clock : clk;
 
 	GPU_LOG_DETAILED(MALI_EXYNOS_DEBUG, LSI_CLOCK_VALUE, clk, clk_info.cur_clock,
-			 "clock set: %d, clock get: %d\n", clk, clk_info.cur_clock);
+			 "clock set: %d, clock get: %d\n", clk, actual_clock);
 
 err:
 	gpex_pm_unlock();
@@ -230,6 +259,7 @@ static int gpex_clock_set_helper(int clock)
 	bool is_up = false;
 	static int prev_clock = -1;
 	int clk_idx = 0;
+	int old_clock;
 
 	if (gpex_ifpo_get_status() == IFPO_POWER_DOWN) {
 		GPU_LOG(MALI_EXYNOS_INFO,
@@ -245,6 +275,7 @@ static int gpex_clock_set_helper(int clock)
 	}
 
 	is_up = prev_clock < clock;
+	old_clock = clk_info.cur_clock;
 
 	/* TODO: is there a need to set PMQOS before or after setting gpu clock?
 	 * Why not move this call so pmqos is set in set_clock_using_calapi ?
@@ -253,7 +284,12 @@ static int gpex_clock_set_helper(int clock)
 	if (is_up)
 		gpex_qos_set_from_clock(clock);
 
-	set_clock_using_calapi(clock);
+	ret = set_clock_using_calapi(clock);
+	if (ret) {
+		if (is_up && old_clock > 0)
+			gpex_qos_set_from_clock(old_clock);
+		return ret;
+	}
 
 	if (!is_up)
 		gpex_qos_set_from_clock(clock);
@@ -269,6 +305,9 @@ int gpex_clock_init_time_in_state(void)
 	int i;
 	int max_clk_idx = gpex_clock_get_table_idx(clk_info.gpu_max_clock);
 	int min_clk_idx = gpex_clock_get_table_idx(clk_info.gpu_min_clock);
+
+	if (max_clk_idx < 0 || min_clk_idx < 0 || max_clk_idx > min_clk_idx)
+		return -EINVAL;
 
 	for (i = max_clk_idx; i <= min_clk_idx; i++) {
 		clk_info.table[i].time = 0;
@@ -309,7 +348,8 @@ static int gpu_check_target_clock(int clock)
  ******************************************************/
 int gpex_clock_init(struct device **dev)
 {
-	int i = 0;
+	int i;
+	int ret = 0;
 
 	mutex_init(&clk_info.clock_lock);
 	clk_info.kbdev = container_of(dev, struct kbase_device, dev);
@@ -321,20 +361,36 @@ int gpex_clock_init(struct device **dev)
 		clk_info.user_min_lock[i] = 0;
 	}
 
-	gpex_clock_update_config_data_from_dt();
-	gpex_clock_init_time_in_state();
-	gpex_clock_sysfs_init(&clk_info);
+	ret = gpex_clock_update_config_data_from_dt();
+	if (ret)
+		goto err;
+
+	ret = gpex_clock_init_time_in_state();
+	if (ret)
+		goto err;
+
+	ret = gpex_clock_sysfs_init(&clk_info);
+	if (ret)
+		goto err;
 
 	gpex_utils_get_exynos_context()->clk_info = &clk_info;
-
-	/* TODO: return proper error when error */
 	return 0;
+
+err:
+	kfree(clk_info.table);
+	clk_info.table = NULL;
+	clk_info.table_size = 0;
+	clk_info.kbdev = NULL;
+	return ret;
 }
 
 void gpex_clock_term(void)
 {
-	/* TODO: reset other clk_info variables too */
+	kfree(clk_info.table);
+	clk_info.table = NULL;
+	clk_info.table_size = 0;
 	clk_info.kbdev = NULL;
+	gpex_utils_get_exynos_context()->clk_info = NULL;
 }
 
 int gpex_clock_get_table_idx(int clock)
@@ -393,9 +449,9 @@ int gpex_clock_set(int clk)
 	gpex_pm_unlock();
 
 	/* QOS is set here */
-	gpex_clock_set_helper(target_clk);
-
-	ret = gpex_dvfs_set_clock_callback();
+	ret = gpex_clock_set_helper(target_clk);
+	if (!ret)
+		ret = gpex_dvfs_set_clock_callback();
 
 	mutex_unlock(&clk_info.clock_lock);
 

@@ -127,6 +127,18 @@ struct acpm_ipc_channel *acpm_ipc_find_channel(struct device_node *np)
 	return ERR_PTR(-ENODEV);
 }
 
+void __iomem *acpm_ipc_get_sram(struct device_node *np, resource_size_t *size)
+{
+	struct acpm_ipc_channel *channel;
+
+	channel = acpm_ipc_find_channel(np);
+	if (IS_ERR(channel))
+		return ERR_CAST(channel);
+	if (size)
+		*size = acpm_ipc->sram_size;
+	return acpm_ipc->sram;
+}
+
 static int acpm_response_locked(struct acpm_ipc_channel *channel, u32 seq,
 				u32 response[ACPM_IPC_CMD_WORDS])
 {

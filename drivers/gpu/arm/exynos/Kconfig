@@ -19,9 +19,16 @@
 #
 # /* SPDX-License-Identifier: GPL-2.0 */
 
+config MALI_EXYNOS_ACPM_CLOCK
+	bool
+	depends on SOC_S5E3830 && EXYNOS_ACPM_DVFS
+	default y
+	help
+	  Use the ACPM DVFS backend for Mali clock control on S5E3830.
+
 config MALI_EXYNOS_CLOCK
     bool "Enable EXYNOS CLOCK"
-    depends on MALI_MIDGARD && CAL_IF
+    depends on MALI_MIDGARD && (CAL_IF || MALI_EXYNOS_ACPM_CLOCK)
     default y if SOC_EXYNOS9830
     default y if SOC_EXYNOS2100
     default n
@@ -66,7 +73,7 @@ config MALI_EXYNOS_RTPM
 
 config MALI_EXYNOS_IFPO
     bool "Enable IFPO(Inter-Frame Power Off)"
-    depends on MALI_MIDGARD && MALI_EXYNOS_PM && REGULATOR
+    depends on MALI_MIDGARD && MALI_EXYNOS_PM && REGULATOR && !SOC_S5E3830
     default n
     help
       choose this option to enable IFPO Option in the Mali tBEx DDK.
@@ -87,21 +94,27 @@ config MALI_DEBUG_KERNEL_SYSFS
 
 config MALI_EXYNOS_QOS
     bool "Enable CPU & MIF PMQOS from Mali"
-    depends on MALI_MIDGARD && PM_DEVFREQ && CPU_FREQ
+    depends on MALI_MIDGARD && PM_DEVFREQ && CPU_FREQ && !SOC_S5E3830
     default y if SOC_EXYNOS9830
     default y if SOC_EXYNOS2100
     default n
     help
       Choose this option to enable PM_QOS in the Mali tTRx DDK.
 
+      This backend requires the vendor Exynos PM QoS and frequency QoS
+      tracer infrastructure, which is not available on S5E3830.
+
 config MALI_EXYNOS_THERMAL
     bool "Enable Mali thermal throttling"
-    depends on MALI_MIDGARD && MALI_EXYNOS_CLOCK && GPU_THERMAL
+    depends on MALI_MIDGARD && MALI_EXYNOS_CLOCK && GPU_THERMAL && !SOC_S5E3830
     default y if SOC_EXYNOS9830
     default y if SOC_EXYNOS2100
     default n
     help
-      Choose this option to enable Mali thermal throttling
+      Choose this option to enable Mali thermal throttling.
+
+      This backend requires the vendor GPU thermal zone and TMU notifier
+      infrastructure, which is not available on S5E3830.
 
 config MALI_EXYNOS_BTS_MO
     bool "Enable GPU BTS MO Optimization through PMQOS"

@@ -508,7 +508,9 @@ int kbase_device_early_init(struct kbase_device *kbdev)
 	spin_lock_init(&kbdev->hwaccess_lock);
 
 	/* Ensure we can access the GPU registers */
-	kbase_pm_register_access_enable(kbdev);
+	err = kbase_pm_register_access_enable(kbdev);
+	if (err)
+		goto fail_runtime_pm;
 
 	/*
 	 * Find out GPU properties based on the GPU feature registers.

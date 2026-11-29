@@ -22,6 +22,7 @@ properties:
       - samsung,exynos4210-pd
       - samsung,exynos5433-pd
       - samsung,exynos850-pd
+      - samsung,exynos850-g3d-pd
 
   pd-boot-on:
     type: boolean

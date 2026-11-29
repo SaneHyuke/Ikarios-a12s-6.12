@@ -118,7 +118,7 @@ EXPORT_SYMBOL(gpu_dvfs_get_min_locked_freq);
 /* Needed by 9830 as SUSTAINABLE_OPT feature */
 int gpu_dvfs_get_sustainable_info_array(int index)
 {
-	CSTD_UNUSED(index);
+	(void)index;
 	return 0;
 }
 

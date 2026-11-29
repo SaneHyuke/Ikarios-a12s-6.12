@@ -511,8 +511,9 @@ void kbase_pm_runtime_term(struct kbase_device *kbdev);
  *
  * This should only be used before power management is powered up with
  * kbase_pm_powerup()
+ * Return: 0 on success, error code on error
  */
-void kbase_pm_register_access_enable(struct kbase_device *kbdev);
+int kbase_pm_register_access_enable(struct kbase_device *kbdev);
 
 /**
  * kbase_pm_register_access_disable - Disable early register access

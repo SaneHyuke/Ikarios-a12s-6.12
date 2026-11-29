@@ -66,7 +66,11 @@ mali_kbase-y += $(COMMON_DIR)/gpex_utils.o
 ifeq ($(CONFIG_MALI_EXYNOS_CLOCK), y)
 	mali_kbase-y += $(FRONTEND_DIR)/gpex_clock.o
 	mali_kbase-y += $(FRONTEND_DIR)/gpex_clock_sysfs.o
+ifeq ($(CONFIG_MALI_EXYNOS_ACPM_CLOCK), y)
+	mali_kbase-y += $(BACKEND_DIR)/gpexbe_clock_acpm.o
+else
 	mali_kbase-y += $(BACKEND_DIR)/gpexbe_clock.o
+endif
 else
 	mali_kbase-y += $(FRONTEND_DIR)/dummy/gpex_clock_dummy.o
 	mali_kbase-y += $(BACKEND_DIR)/dummy/gpexbe_clock_dummy.o

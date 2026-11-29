@@ -159,13 +159,12 @@ int gpex_pm_power_on(struct device *dev)
 
 	if (ret >= 0) {
 		gpex_ifpo_power_up();
+		gpex_dvfs_start();
 		GPU_LOG_DETAILED(MALI_EXYNOS_INFO, LSI_GPU_RPM_RESUME_API, ret, 0u, "power on\n");
 	} else {
 		GPU_LOG(MALI_EXYNOS_ERROR, "runtime pm returned %d\n", ret);
 		gpex_debug_incr_error_cnt(HIST_RTPM);
 	}
-
-	gpex_dvfs_start();
 
 	return ret;
 }
@@ -377,6 +376,8 @@ int gpex_pm_init(void)
 	pm.power_status = true;
 
 	pm.runtime_pm_delay_time = gpexbe_devicetree_get_int(gpu_runtime_pm_delay_time);
+	if (pm.runtime_pm_delay_time <= 0)
+		pm.runtime_pm_delay_time = 50;
 
 	GPEX_UTILS_SYSFS_DEVICE_FILE_ADD_RO(power_state, show_power_state);
 	GPEX_UTILS_SYSFS_KOBJECT_FILE_ADD(gpu_poweroff_delay, show_sysfs_poweroff_delay,

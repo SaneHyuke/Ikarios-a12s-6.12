@@ -7,6 +7,15 @@ menuconfig SOC_SAMSUNG
 
 if SOC_SAMSUNG
 
+config SOC_S5E3830
+	bool "Samsung S5E3830"
+	depends on ARCH_EXYNOS || COMPILE_TEST
+	help
+	  Enable support for Samsung Exynos 850 (S5E3830), as used by
+	  Galaxy A12s devices. This allows the SoC-specific Mali clock and
+	  platform backends to be built and enables the ACPM DVFS clock path
+	  used by those boards.
+
 # There is no need to enable these drivers for ARMv8
 config EXYNOS_ASV_ARM
 	bool "Exynos ASV ARMv7-specific driver extensions" if COMPILE_TEST
@@ -49,7 +58,7 @@ config EXYNOS_PD
 	depends on ARCH_EXYNOS && PM && EXYNOS_PMU
 	select PM_GENERIC_DOMAINS
 	help
-	  Support the Exynos 850 Display Processing Unit power domain.
+	  Support the Exynos 850 Display Processing Unit and G3D power domains.
 
 menuconfig EXYNOS_ACPM
 	tristate "ACPM driver support"
@@ -57,6 +66,15 @@ menuconfig EXYNOS_ACPM
 	help
 	  Enable the Exynos Advanced Clock and Power Management IPC transport
 	  and its MFD register access helpers.
+
+config EXYNOS_ACPM_DVFS
+	bool "ACPM DVFS command and FVMap support"
+	depends on EXYNOS_ACPM
+	help
+	  Provide synchronous ACPM DVFS commands and read the firmware-provided
+	  frequency/voltage tables from ACPM SRAM. The ACPM transport must be
+	  built in because DVFS clients can probe before module initialization.
+	  The table interface currently exposes the G3D domain used by Mali.
 
 # There is no need to enable these drivers for ARMv8
 config EXYNOS_PMU_ARM_DRIVERS

@@ -4490,7 +4490,12 @@ int kbase_device_pm_init(struct kbase_device *kbdev)
 			/* Check if Arbitration is running on
 			 * supported GPU platform
 			 */
-			kbase_pm_register_access_enable(kbdev);
+			err = kbase_pm_register_access_enable(kbdev);
+			if (err) {
+				kbase_arbiter_pm_early_term(kbdev);
+				dev_err(kbdev->dev, "Failed to enable GPU register access\n");
+				return err;
+			}
 			gpu_id = kbase_reg_read(kbdev, GPU_CONTROL_REG(GPU_ID));
 			kbase_pm_register_access_disable(kbdev);
 			product_id =
