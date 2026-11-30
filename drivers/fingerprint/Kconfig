@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0
+
+config SENSORS_GW3X
+	tristate "Goodix GW36x fingerprint sensor"
+	depends on SPI
+	depends on GPIOLIB
+	help
+	  Enable the normal SPI driver for Goodix GW36x fingerprint sensors
+	  used by the Samsung Galaxy A12s (SM-A127F). The secure TEE path is
+	  not implemented. The device tree node must remain disabled until
+	  its GPIOs and supplies have been independently verified.

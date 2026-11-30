@@ -35,6 +35,10 @@
 	 * manifestos vendor e firmwares da ROM, com revisão/build registrada.
 	 * Este node é apenas um checklist; mover para o barramento correto
 	 * depois de identificar o chip e a binding aplicável.
+	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 concordam em SCSC SDIO:
+	 * CLK gpf2-0, CMD gpf2-1, DATA0..3 gpf2-2..5, base 0x119c0000.
+	 * O driver vendor real é SCSC_CORE/SCSC_WLAN, não bcmdhd.
+	 * Dado pendente — fonte necessária: firmware, chip e GPIOs de controle.
 	 */
 	wifi-bluetooth-pending {
 		status = "disabled";
@@ -72,6 +76,15 @@
 	 * do sensor, tabela de módulos da ROM e documentação pública.
 	 * Este node é um checklist; a estrutura final depende do barramento
 	 * (I2C/CSI) e do driver selecionado.
+	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 contêm o mesmo header
+	 * is-vendor-sensor-pwr_aau_v12s_r01.h (SHA-256 07fe0c660252d069f
+	 * 397e5beada0ee885ac9c4bcdc6e77d120a4dc35ea261efa):
+	 * GM2: I2C0, MCLK0, reset gpa2-3, AVDD gpa2-6, DVDD l29_reg;
+	 * SR846: I2C1, MCLK1, reset gpa2-4, AVDD/DVDD gpa2-2;
+	 * GC5035: I2C3, MCLK2, reset gpa2-7, AVDD/DVDD gpg3-0;
+	 * IOVDD comum: gpa1-7; MIPI_SEL1 gpg2-5; MIPI_SEL2 gpg2-7.
+	 * Valores somente comentados: não há binding upstream destes módulos
+	 * nem prova de independência de procedência entre os dois dumps.
 	 */
 	camera-main-pending {
 		status = "disabled";
@@ -89,6 +102,9 @@
 	 * Evidência preliminar (uma única origem): DT decompilado aponta
 	 * goodix,fingerprint / GW36T1 em SPI, mas não há driver/binding
 	 * upstream correspondente nem segunda fonte independente.
+	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 concordam em: SPI CS0,
+	 * 9.6 MHz, clocks gate_spi_clk/ipclk_spi, reset gpg1-1, IRQ gpa0-5,
+	 * CS gpp2-1 e alimentação VDD_BTP_3P3. O driver vendor é SENSORS_GW3X.
 	 * Dado pendente — fonte necessária: DTBO original SM-A127F, driver,
 	 * HAL fingerprint da ROM stock e kernel A12s aberto.
 	 */
@@ -106,6 +122,10 @@
 	 * samsung,exynos-cp, s318ap, shmem e mailbox CP2AP. Não há driver
 	 * Shannon/Exynos CP nem binding upstream nesta árvore; os endereços
 	 * ainda exigem confirmação no DTBO aplicado e segunda fonte.
+	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 concordam em: s318ap/shmem,
+	 * ap2cp_cfg_addr 0x14020000, RESET_REQ IRQ 190, mailbox 0x11920000
+	 * tamanho 0x180 IRQ 51 e cp_rmem 0xd0000000 tamanho 0x8800000.
+	 * Driver vendor: EXYNOS_MODEM_IF/SEC_MODEM_S5000AP/SHM_IPC.
 	 * Dado pendente — fonte necessária: DTBO original, driver/modem
 	 * remoteproc da ROM stock e documentação do chip.
 	 * Não reutilizar automaticamente DT de outro Exynos 850.
