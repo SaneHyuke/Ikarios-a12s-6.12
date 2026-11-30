@@ -42,7 +42,23 @@ Os componentes pendentes ficam isolados em:
 - `arch/arm64/boot/dts/exynos/exynos850-a127f-pending.dtsi`
 - `arch/arm64/configs/exynos850_a12s_defconfig`
 
-O DTSI é incluído por `exynos850-a127f.dts`. Todos os nodes estão com `status = "disabled"` e os valores físicos estão comentados. Os campos comentados documentam o que precisa ser descoberto; **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados.
+O DTSI é incluído por `exynos850-a127f.dts`. Todos os nodes ativos estão com `status = "disabled"`; o node do vibrador está totalmente comentado porque sua binding exige `enable-gpios`. Os campos comentados documentam o que precisa ser descoberto; **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados.
+
+### Auditoria de 2026-11-30 — Linux 6.12.119
+
+A busca por `exynos850`, `s5e3830` e `exynos3830` confirmou que a árvore não possui os drivers vendor `bcmdhd`, `scsc`, fingerprint Samsung/Goodix ou modem Shannon/Exynos CP. Os símbolos `*_A127F` anteriores eram fictícios e foram removidos do defconfig.
+
+| Subsistema | Suporte real encontrado | Binding / símbolos Kconfig existentes | Decisão |
+|---|---|---|---|
+| Vibrador | `drivers/input/misc/gpio-vibra.c` | `input/gpio-vibrator.yaml`; `CONFIG_INPUT_GPIO_VIBRA`; compatível `gpio-vibrator`, propriedade `enable-gpios` | Binding corrigida; node comentado e GPIO pendente |
+| Wi-Fi/BT | Apenas drivers Broadcom genéricos e Bluetooth HCI; não há `bcmdhd`/`scsc` | `CONFIG_BT`, `CONFIG_BT_HCIUART`, `CONFIG_BT_HCIUART_BCM`; `CONFIG_BRCMSMAC` não equivale ao bcmdhd | Não habilitar driver por semelhança de marca |
+| Sensores | Diversos drivers IIO genéricos | Exemplos reais: `CONFIG_BMA400`, `CONFIG_BMC150_ACCEL`, `CONFIG_BMG160`, `CONFIG_VCNL3020`, `CONFIG_SX9310`; cada um exige a binding do sensor correspondente | Nenhum modelo confirmado por duas fontes |
+| Câmeras | Host CSI Samsung legado e sensores I2C genéricos | `CONFIG_VIDEO_SAMSUNG_EXYNOS4_IS`, `CONFIG_VIDEO_S5P_MIPI_CSIS`, `CONFIG_VIDEO_S5K6A3`, `CONFIG_VIDEO_OV5647`; bindings em `Documentation/devicetree/bindings/media/` | Controlador/sensores A12s ainda exigem portagem e validação |
+| Fingerprint | Nenhum driver upstream encontrado | Nenhum `CONFIG_FINGERPRINT_*` real nesta árvore | Driver e binding precisam ser portados |
+| Modem | Core `remoteproc`; nenhum driver Shannon/Exynos CP | `CONFIG_REMOTEPROC`, `CONFIG_REMOTEPROC_CDEV` | Infraestrutura não substitui driver de modem |
+
+A pesquisa no kernel Android A12s decompilado encontrou indícios de SCSC, sensorhub/LIS2DL12, câmeras S5KGM2/SR846/GC5035, fingerprint Goodix GW36T1 e modem `s318ap`. **Esses achados têm uma única origem e não autorizam ativação.** O DTBO original aplicado ao SM-A127F e uma fonte independente ainda são necessários. O pacote oficial `SM-A127F_SWA_13_Opensource.zip` foi localizado no portal Samsung, mas seu conteúdo não foi inspecionado nesta auditoria.
+
 
 Para habilitar um componente:
 
