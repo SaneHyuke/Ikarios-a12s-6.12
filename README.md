@@ -59,6 +59,40 @@ A busca por `exynos850`, `s5e3830` e `exynos3830` confirmou que a árvore não p
 
 A pesquisa no kernel Android A12s decompilado encontrou indícios de SCSC, sensorhub/LIS2DL12, câmeras S5KGM2/SR846/GC5035, fingerprint Goodix GW36T1 e modem `s318ap`. **Esses achados têm uma única origem e não autorizam ativação.** O DTBO original aplicado ao SM-A127F e uma fonte independente ainda são necessários. O pacote oficial `SM-A127F_SWA_13_Opensource.zip` foi localizado no portal Samsung, mas seu conteúdo não foi inspecionado nesta auditoria.
 
+### Cruzamento com MizKernel (2026-11-30)
+
+Foi comparado o commit [`2dfb4352ba2a57950e4e795c6fc4108f269a5759`](https://github.com/MizProject/MizKernel-Galaxy-A12s-Refresh/tree/2dfb4352ba2a57950e4e795c6fc4108f269a5759) de `MizProject/MizKernel-Galaxy-A12s-Refresh` (Linux 4.19.162) com o commit [`5b14c327a4d1872c98bb8429c37c98164052133f`](https://github.com/ProjectDozG/android_kernel_samsung_a12s/tree/5b14c327a4d1872c98bb8429c37c98164052133f) de `ProjectDozG/android_kernel_samsung_a12s`.
+
+- Os DTS de placa não são byte a byte idênticos, mas concordam nos nós relevantes de vibrador, sensorhub, câmeras, fingerprint e modem.
+- O header `is-vendor-sensor-pwr_aau_v12s_r01.h` é **idêntico** nas duas árvores: SHA-256 `07fe0c660252d069f397e5beada0ee885ac9c4bcdc6e77d120a4dc35ea261efa`. Ele confirma os sinais de alimentação/reset de S5KGM2, SR846 e GC5035.
+- O MizKernel é uma importação achatada do kernel Samsung 4.19, sem histórico que comprove procedência independente. Por isso, a concordância é tratada como **corroboração do mesmo material vendor**, não como segunda fonte independente.
+- O vibrador continua sem GPIO confirmado: ambas as árvores usam `samsung,dc_vibrator`, não `gpio-vibrator`.
+- Os símbolos vendor encontrados (`SCSC_CORE`, `SCSC_WLAN`, `SENSORS_GW3X`, `EXYNOS_MODEM_IF`, `SEC_MODEM_S5000AP`, `SHM_IPC`, `VIDEO_EXYNOS_PABLO_ISP` e `CAMERA_CIS_*`) não existem no 6.12 e estão apenas documentados no defconfig.
+- Os valores correlacionados foram registrados como comentários no DTSI; **nenhum node foi habilitado** enquanto não houver binding upstream, driver portado e fonte independente.
+
+O portal Samsung lista seis resultados SM-A127F, incluindo `SM-A127F_13_Opensource.zip`. O conteúdo do anexo ainda precisa ser baixado e inspecionado para validar a procedência e os valores.
+
+### Viabilidade da portagem dos drivers MizKernel
+
+O MizKernel usa Linux 4.19.162 e uma pilha vendor profundamente dependente de APIs Exynos antigas. A portagem não consiste em copiar diretórios:
+
+| Subsistema | Componentes vendor | Complexidade | Bloqueios principais |
+|---|---|---|---|
+| Fingerprint GW36T1 | `drivers/fingerprint`, `SENSORS_GW3X`, `fingerprint_common_lsi` | Média | GPIO/pinctrl legado, `class_create`, netlink, TEE e ABI de userspace; não há binding upstream |
+| Modem `s318ap` | `drivers/soc/samsung/cpif`, `EXYNOS_MODEM_IF`, `SEC_MODEM_S5000AP`, `SHM_IPC` | Alta | MCU IPC, PMU/CAL/SMC, secure boot, reserved memory e ABI com modem/RIL |
+| Wi-Fi/Bluetooth | `drivers/net/wireless/scsc`, `drivers/misc/samsung/scsc`, `scsc_bt`, `SCSC_CORE`, `SCSC_WLAN`, `SCSC_BT` | Muito alta | Firmware Maxwell/BSMHCP, `cfg80211_ops`, netif/qdisc internals e platform glue `platform_mif_3830.c` |
+| Câmeras/CSI | `drivers/media/platform/exynos/camera`, `VIDEO_EXYNOS_PABLO_ISP`, `CAMERA_CIS_GM2_OBJ`, `CAMERA_CIS_SR846_OBJ`, `CAMERA_CIS_GC5035_OBJ` | Muito alta | Framework FIMC-IS/Pablo, CSI, DMA/vb2, PHY, setfiles e HAL proprietários |
+
+O BT SCSC não usa o stack Bluetooth mainline (`CONFIG_BT` está desligado no MizKernel), e o modem usa SHMEM, não PCIe. Firmwares Wi-Fi/BT e setfiles de câmera ficam fora do kernel.
+
+### Port do fingerprint GW36T1
+
+O driver Goodix foi portado para o 6.12 em `drivers/fingerprint/` e habilitado como `CONFIG_SENSORS_GW3X=m`. O port implementa o caminho SPI normal (REE), char device, netlink, sysfs, GPIO descriptors, regulador, pinctrl e ioctls do HAL. O caminho TEE e o boost de CPU não foram incluídos.
+
+O node DTS continua desativado e nenhum GPIO foi adicionado. O probe não lê o ID do sensor, não reseta nem energiza o dispositivo; essas operações só ocorrem mediante ioctls quando o node estiver habilitado. A compilação do módulo foi validada com `W=1`, mas o driver **não foi testado em hardware**.
+
+A recomendação é validar esse fingerprint isoladamente antes de enfrentar SCSC, CPIF e a pilha de câmera. Cada etapa exige fonte independente de pinagem, binding documentada e teste de compilação antes de qualquer ativação.
+
 
 Para habilitar um componente:
 

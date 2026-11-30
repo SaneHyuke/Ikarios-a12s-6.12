@@ -486,8 +486,15 @@ CONFIG_INPUT_JOYSTICK=y
 CONFIG_JOYSTICK_XPAD=y
 CONFIG_INPUT_TOUCHSCREEN=y
 CONFIG_INPUT_GPIO_VIBRA=y
+CONFIG_SENSORS_GW3X=m
 # Wi-Fi, sensores, câmeras, fingerprint e modem aguardam identificação
 # confirmada do hardware e portagem dos drivers; não usar símbolos fictícios.
+# Símbolos vendor encontrados no MizKernel 4.19.162:
+# SCSC_CORE, SCSC_WLAN, SCSC_BT, SENSORS_GW3X, EXYNOS_MODEM_IF,
+# SEC_MODEM_S5000AP, SHM_IPC, LINK_DEVICE_SHMEM, VIDEO_EXYNOS_PABLO_ISP,
+# CAMERA_CIS_GM2_OBJ, CAMERA_CIS_SR846_OBJ, CAMERA_CIS_GC5035_OBJ.
+# SENSORS_GW3X foi portado e habilitado como módulo; os demais aguardam portagem.
+# Não habilitar os demais até portar Kconfigs, drivers, headers e bindings.
 CONFIG_INPUT_SEC_CMD=y
 CONFIG_TOUCHSCREEN_SYNAPTICS_TCM=y
 CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_SPI=y
