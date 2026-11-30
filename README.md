@@ -57,7 +57,7 @@ A busca por `exynos850`, `s5e3830` e `exynos3830` confirmou que a árvore não p
 | Fingerprint | Nenhum driver upstream encontrado | Nenhum `CONFIG_FINGERPRINT_*` real nesta árvore | Driver e binding precisam ser portados |
 | Modem | Core `remoteproc`; nenhum driver Shannon/Exynos CP | `CONFIG_REMOTEPROC`, `CONFIG_REMOTEPROC_CDEV` | Infraestrutura não substitui driver de modem |
 
-A pesquisa no kernel Android A12s decompilado encontrou indícios de SCSC, sensorhub/LIS2DL12, câmeras S5KGM2/SR846/GC5035, fingerprint Goodix GW36T1 e modem `s318ap`. **Esses achados têm uma única origem e não autorizam ativação.** O DTBO original aplicado ao SM-A127F e uma fonte independente ainda são necessários. O pacote oficial `SM-A127F_SWA_13_Opensource.zip` foi localizado no portal Samsung, mas seu conteúdo não foi inspecionado nesta auditoria.
+Na auditoria inicial, a pesquisa no kernel Android A12s decompilado encontrou indícios de SCSC, sensorhub/LIS2DL12, câmeras S5KGM2/SR846/GC5035, fingerprint Goodix GW36T1 e modem `s318ap`. **Esses achados, isoladamente, não autorizavam ativação.** A validação posterior do DTBO stock está documentada abaixo.
 
 ### Cruzamento com MizKernel (2026-11-30)
 
@@ -68,9 +68,25 @@ Foi comparado o commit [`2dfb4352ba2a57950e4e795c6fc4108f269a5759`](https://gith
 - O MizKernel é uma importação achatada do kernel Samsung 4.19, sem histórico que comprove procedência independente. Por isso, a concordância é tratada como **corroboração do mesmo material vendor**, não como segunda fonte independente.
 - O vibrador continua sem GPIO confirmado: ambas as árvores usam `samsung,dc_vibrator`, não `gpio-vibrator`.
 - Os símbolos vendor encontrados (`SCSC_CORE`, `SCSC_WLAN`, `SENSORS_GW3X`, `EXYNOS_MODEM_IF`, `SEC_MODEM_S5000AP`, `SHM_IPC`, `VIDEO_EXYNOS_PABLO_ISP` e `CAMERA_CIS_*`) não existem no 6.12 e estão apenas documentados no defconfig.
-- Os valores correlacionados foram registrados como comentários no DTSI; **nenhum node foi habilitado** enquanto não houver binding upstream, driver portado e fonte independente.
+- Os valores correlacionados foram registrados como comentários no DTSI; **naquela etapa nenhum node foi habilitado** enquanto não houvesse binding, driver portado e fonte independente.
 
-O portal Samsung lista seis resultados SM-A127F, incluindo `SM-A127F_13_Opensource.zip`. O conteúdo do anexo ainda precisa ser baixado e inspecionado para validar a procedência e os valores.
+O portal Samsung lista seis resultados SM-A127F, incluindo `SM-A127F_13_Opensource.zip`. O ZIP não estava disponível localmente, mas um `dtbo.img` stock foi fornecido em `/home/sanehyuke/Downloads/dtbo.img` e inspecionado.
+
+### Validação com DTBO stock (2026-11-30)
+
+O container DTBO tem SHA-256 `876b7c69e10fc97a25f6718029c85ab11418b95f2b031574420e50e3931778dc` e contém dois overlays. O overlay `dtbo.1` (SHA-256 `77143df31713fd8ac7a9def130dc2379644c1c9bdcaab92c522e74a293f565c2`) foi decompilado e comparado com o DTS do MizKernel.
+
+O nó `gw3x` coincide exatamente em:
+
+- SPI `spi_1`, CS0 e 9.600.000 Hz;
+- reset `gpg1-1`, IRQ `gpa0-5` e CS `gpp2-1`, todos active-high;
+- barramento `gpp2-0` CLK, `gpp2-2` MISO e `gpp2-3` MOSI;
+- alimentação `VDD_BTP_3P3` (LDO26);
+- estados pinctrl `gfspi_*` e `spi-fp-*`, incluindo funções, pulls e drive strengths.
+
+Com essa segunda fonte, o node `goodix@0` foi adicionado a `&spi_1` com `status = "okay"`. O probe do driver não lê o sensor nem o reseta; energia e reset continuam sob controle dos ioctls do HAL. O driver **não foi testado em hardware**.
+
+O vibrador foi comparado separadamente: o DTBO stock e o MizKernel usam `samsung,dc_vibrator`, motor `COINDC` e supply `VDD_MOTOR_3P3` (LDO31). Nenhuma das fontes contém GPIO ou pinctrl para o motor. Portanto, o node `gpio-vibrator` permanece comentado/desativado; não há pino confirmado para preencher.
 
 ### Viabilidade da portagem dos drivers MizKernel
 
@@ -89,7 +105,7 @@ O BT SCSC não usa o stack Bluetooth mainline (`CONFIG_BT` está desligado no Mi
 
 O driver Goodix foi portado para o 6.12 em `drivers/fingerprint/` e habilitado como `CONFIG_SENSORS_GW3X=m`. O port implementa o caminho SPI normal (REE), char device, netlink, sysfs, GPIO descriptors, regulador, pinctrl e ioctls do HAL. O caminho TEE e o boost de CPU não foram incluídos.
 
-O node DTS continua desativado e nenhum GPIO foi adicionado. O probe não lê o ID do sensor, não reseta nem energiza o dispositivo; essas operações só ocorrem mediante ioctls quando o node estiver habilitado. A compilação do módulo foi validada com `W=1`, mas o driver **não foi testado em hardware**.
+O node DTS foi validado e habilitado após o cruzamento com o DTBO stock descrito acima. O probe não lê o ID do sensor, não reseta nem energiza o dispositivo; essas operações só ocorrem mediante ioctls do HAL. A compilação do módulo foi validada com `W=1`, mas o driver **não foi testado em hardware**.
 
 A recomendação é validar esse fingerprint isoladamente antes de enfrentar SCSC, CPIF e a pilha de câmera. Cada etapa exige fonte independente de pinagem, binding documentada e teste de compilação antes de qualquer ativação.
 
