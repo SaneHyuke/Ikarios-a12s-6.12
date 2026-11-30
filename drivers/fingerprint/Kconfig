@@ -3,6 +3,7 @@
 config SENSORS_GW3X
 	tristate "Goodix GW36x fingerprint sensor"
 	depends on SPI
+	depends on OF
 	depends on GPIOLIB
 	help
 	  Enable the normal SPI driver for Goodix GW36x fingerprint sensors

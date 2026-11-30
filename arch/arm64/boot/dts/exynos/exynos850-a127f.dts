@@ -647,7 +647,7 @@
 				regulator-initial-mode = <0x00>;
 			};
 
-			LDO26 {
+			vdd_ldo26: LDO26 {
 				regulator-name = "VDD_BTP_3P3";
 				regulator-min-microvolt = <0x325aa0>;
 				regulator-max-microvolt = <0x337f98>;

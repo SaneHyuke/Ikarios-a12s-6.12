@@ -14,6 +14,8 @@
 	 * enable-gpios e não é seguro criar uma propriedade GPIO inválida.
 	 * Dado pendente — fonte necessária: GPIO, polaridade, pinctrl e
 	 * alimentação no DTBO original SM-A127F, cruzados com o kernel A12s.
+	 * O DTBO stock dtbo.1 e o MizKernel 2dfb435 usam samsung,dc_vibrator,
+	 * motor COINDC e VDD_MOTOR_3P3 (LDO31), sem GPIO ou pinctrl.
 	 * Não conectar o GPIO ao motor sem confirmar o circuito.
 
 	vibrator-pending {
@@ -98,25 +100,6 @@
 	};
 
 	/*
-	 * Impressão digital — sensor, interface e driver não confirmados.
-	 * Evidência preliminar (uma única origem): DT decompilado aponta
-	 * goodix,fingerprint / GW36T1 em SPI, mas não há driver/binding
-	 * upstream correspondente nem segunda fonte independente.
-	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 concordam em: SPI CS0,
-	 * 9.6 MHz, clocks gate_spi_clk/ipclk_spi, reset gpg1-1, IRQ gpa0-5,
-	 * CS gpp2-1 e alimentação VDD_BTP_3P3. O driver vendor é SENSORS_GW3X.
-	 * Dado pendente — fonte necessária: DTBO original SM-A127F, driver,
-	 * HAL fingerprint da ROM stock e kernel A12s aberto.
-	 */
-	fingerprint-pending {
-		status = "disabled";
-		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
-		/* reg / spi-max-frequency: conforme interface confirmada. */
-		/* irq-gpios / reset-gpios / supplies: valores a confirmar. */
-		/* Habilitar apenas com driver, binding e HAL verificados. */
-	};
-
-	/*
 	 * Modem — chip, interface e protocolo ainda não confirmados.
 	 * Evidência preliminar (uma única origem): DT decompilado menciona
 	 * samsung,exynos-cp, s318ap, shmem e mailbox CP2AP. Não há driver
@@ -135,5 +118,99 @@
 		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
 		/* memory-region / mboxes / firmware-name: a confirmar. */
 		/* reset / power / wake IRQ GPIOs: valores a confirmar. */
+	};
+};
+
+/*
+ * Fingerprint GW36T1 validado no DTBO stock SM-A127F e no MizKernel 2dfb435.
+ * DTBO: dtbo.1, nó gw3x; pinctrl gfspi_* / spi-fp-*; supply LDO26.
+ * O driver 6.12 usa SPI normal e não precisa dos clocks vendor gate/ipclk.
+ */
+&pinctrl_alive {
+	gfspi_drdypin_active: gfspi-drdypin-active {
+		samsung,pins = "gpa0-5";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV4>;
+	};
+
+	gfspi_drdypin_suspend: gfspi-drdypin-suspend {
+		samsung,pins = "gpa0-5";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_INPUT>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV4>;
+	};
+};
+
+&pinctrl_peri {
+	gfspi_rstpin: gfspi-rstpin {
+		samsung,pins = "gpg1-1";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV1>;
+		samsung,pin-con-pdn = <EXYNOS_PIN_PDN_PREV>;
+		samsung,pin-pud-pdn = <EXYNOS_PIN_PULL_NONE>;
+	};
+
+	spi_fp_bus_inactive: spi-fp-bus-inactive {
+		samsung,pins = "gpp2-1", "gpp2-0", "gpp2-3";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV3>;
+		samsung,pin-val = <0>;
+	};
+
+	spi_fp_miso_inactive: spi-fp-miso-inactive {
+		samsung,pins = "gpp2-2";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_INPUT>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV3>;
+	};
+
+	spi_fp_clk: spi-fp-clk {
+		samsung,pins = "gpp2-0";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV3>;
+	};
+
+	spi_fp_cs: spi-fp-cs {
+		samsung,pins = "gpp2-1";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV3>;
+	};
+
+	spi_fp_miso: spi-fp-miso {
+		samsung,pins = "gpp2-2";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV3>;
+	};
+
+	spi_fp_mosi: spi-fp-mosi {
+		samsung,pins = "gpp2-3";
+		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
+		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
+		samsung,pin-drv = <EXYNOS5420_PIN_DRV_LV3>;
+	};
+};
+
+&spi_1 {
+	goodix@0 {
+		compatible = "goodix,fingerprint";
+		reg = <0>;
+		spi-max-frequency = <9600000>;
+		pinctrl-names = "default", "pins_poweron", "pins_poweroff";
+		pinctrl-0 = <&gfspi_drdypin_active &gfspi_rstpin &spi_fp_clk &spi_fp_cs &spi_fp_miso &spi_fp_mosi>;
+		pinctrl-1 = <&gfspi_drdypin_active &spi_fp_clk &spi_fp_cs &spi_fp_miso &spi_fp_mosi>;
+		pinctrl-2 = <&gfspi_drdypin_suspend &gfspi_rstpin &spi_fp_bus_inactive &spi_fp_miso_inactive>;
+		goodix,btp-regulator = "VDD_BTP_3P3";
+		VDD_BTP_3P3-supply = <&vdd_ldo26>;
+		goodix,gpio_reset = <&gpg1 1 GPIO_ACTIVE_HIGH>;
+		goodix,gpio_irq = <&gpa0 5 GPIO_ACTIVE_HIGH>;
+		goodix,chip_id = "GW36T1";
+		goodix,orient = <1>;
+		status = "okay";
 	};
 };

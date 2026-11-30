@@ -4,6 +4,7 @@
  * Ported from the Samsung A12s 4.19 driver for Linux 6.12.
  */
 
+#include <dt-bindings/gpio/gpio.h>
 #include <linux/delay.h>
 #include <linux/fs.h>
 #include <linux/gpio/consumer.h>
@@ -141,13 +142,20 @@ static const struct attribute_group fp_attr_group = {
 	.attrs = fp_attrs,
 };
 
-static void gw3x_enable_irq(struct gf_device *gf_dev)
+static int gw3x_enable_irq(struct gf_device *gf_dev)
 {
+	int ret;
+
 	if (gf_dev->irq_enabled)
-		return;
+		return 0;
 	enable_irq(gf_dev->irq);
-	enable_irq_wake(gf_dev->irq);
+	ret = enable_irq_wake(gf_dev->irq);
+	if (ret) {
+		disable_irq(gf_dev->irq);
+		return ret;
+	}
 	gf_dev->irq_enabled = true;
+	return 0;
 }
 
 static void gw3x_disable_irq(struct gf_device *gf_dev)
@@ -163,19 +171,20 @@ static void gw3x_netlink_send(struct gf_device *gf_dev, int command)
 {
 	struct sk_buff *skb;
 	struct nlmsghdr *nlh;
+	u8 command8 = command;
 	int ret;
 
 	if (!gf_dev->nl_sk || !gf_dev->pid)
 		return;
-	skb = nlmsg_new(sizeof(command), GFP_ATOMIC);
+	skb = nlmsg_new(sizeof(command8), GFP_ATOMIC);
 	if (!skb)
 		return;
-	nlh = nlmsg_put(skb, 0, 0, 0, sizeof(command), 0);
+	nlh = nlmsg_put(skb, 0, 0, 0, sizeof(command8), 0);
 	if (!nlh) {
 		kfree_skb(skb);
 		return;
 	}
-	memcpy(nlmsg_data(nlh), &command, sizeof(command));
+	memcpy(nlmsg_data(nlh), &command8, sizeof(command8));
 	ret = netlink_unicast(gf_dev->nl_sk, skb, gf_dev->pid, MSG_DONTWAIT);
 	if (ret)
 		dev_dbg(gf_dev->dev, "netlink send failed: %d\n", ret);
@@ -230,6 +239,11 @@ static irqreturn_t gw3x_irq(int irq, void *data)
 	return IRQ_HANDLED;
 }
 
+static void gw3x_gpio_set(struct gpio_desc *desc, bool active_low, int value)
+{
+	gpiod_set_value(desc, active_low ? !value : value);
+}
+
 static int gw3x_set_power(struct gf_device *gf_dev, bool on)
 {
 	int ret = 0;
@@ -241,20 +255,20 @@ static int gw3x_set_power(struct gf_device *gf_dev, bool on)
 			ret = pinctrl_select_state(gf_dev->pinctrl,
 						   gf_dev->pins_poweron);
 		if (!ret && gf_dev->pwr_gpio)
-			gpiod_set_value(gf_dev->pwr_gpio, 1);
+			gw3x_gpio_set(gf_dev->pwr_gpio, gf_dev->pwr_active_low, 1);
 		if (!ret && gf_dev->regulator)
 			ret = regulator_enable(gf_dev->regulator);
 		if (!ret && gf_dev->reset_gpio) {
 			usleep_range(11000, 11050);
-			gpiod_set_value(gf_dev->reset_gpio, 1);
+			gw3x_gpio_set(gf_dev->reset_gpio, gf_dev->reset_active_low, 1);
 		}
 	} else {
 		if (gf_dev->reset_gpio) {
-			gpiod_set_value(gf_dev->reset_gpio, 0);
+			gw3x_gpio_set(gf_dev->reset_gpio, gf_dev->reset_active_low, 0);
 			usleep_range(11000, 11050);
 		}
 		if (gf_dev->pwr_gpio)
-			gpiod_set_value(gf_dev->pwr_gpio, 0);
+			gw3x_gpio_set(gf_dev->pwr_gpio, gf_dev->pwr_active_low, 0);
 		if (gf_dev->regulator)
 			ret = regulator_disable(gf_dev->regulator);
 		if (!ret && gf_dev->pins_poweroff)
@@ -270,9 +284,9 @@ static void gw3x_reset(struct gf_device *gf_dev, u8 delay_ms)
 {
 	if (!gf_dev->reset_gpio)
 		return;
-	gpiod_set_value(gf_dev->reset_gpio, 0);
+	gw3x_gpio_set(gf_dev->reset_gpio, gf_dev->reset_active_low, 0);
 	usleep_range(3000, 3050);
-	gpiod_set_value(gf_dev->reset_gpio, 1);
+	gw3x_gpio_set(gf_dev->reset_gpio, gf_dev->reset_active_low, 1);
 	usleep_range(delay_ms * 1000, delay_ms * 1000 + 50);
 	gf_dev->reset_count++;
 }
@@ -304,7 +318,7 @@ static long gw3x_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		gw3x_reset(gf_dev, 0);
 		break;
 	case GF_IOC_ENABLE_IRQ:
-		gw3x_enable_irq(gf_dev);
+		ret = gw3x_enable_irq(gf_dev);
 		break;
 	case GF_IOC_DISABLE_IRQ:
 		gw3x_disable_irq(gf_dev);
@@ -327,11 +341,14 @@ static long gw3x_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 			return -EFAULT;
 		ret = gw3x_set_power(gf_dev, !!value);
 		break;
-	case GF_IOC_GET_FW_INFO:
-		value = 1;
-		if (copy_to_user((void __user *)arg, &value, sizeof(value)))
+	case GF_IOC_GET_FW_INFO: {
+		u8 firmware_info = 1;
+
+		if (copy_to_user((void __user *)arg, &firmware_info,
+				 sizeof(firmware_info)))
 			return -EFAULT;
 		break;
+	}
 	case GF_IOC_TRANSFER_RAW_CMD:
 		mutex_lock(&gf_dev->buf_lock);
 		ret = gw3x_ioctl_transfer_raw(gf_dev, arg);
@@ -426,17 +443,20 @@ static struct gpio_desc *gw3x_request_gpio(struct device *dev,
 					   bool required, bool *active_low)
 {
 	struct gpio_desc *desc;
-	enum of_gpio_flags flags;
+	u32 flags;
 	int gpio;
 	int ret;
 
 	if (!of_find_property(np, property, NULL))
 		return required ? ERR_PTR(-EINVAL) : NULL;
-	gpio = of_get_named_gpio_flags(np, property, 0, &flags);
+	gpio = of_get_named_gpio(np, property, 0);
 	if (!gpio_is_valid(gpio))
 		return ERR_PTR(gpio);
-	if (active_low)
-		*active_low = !!(flags & OF_GPIO_ACTIVE_LOW);
+	if (active_low) {
+		*active_low = false;
+		if (!of_property_read_u32_index(np, property, 2, &flags))
+			*active_low = !!(flags & GPIO_ACTIVE_LOW);
+	}
 	ret = gpio_request(gpio, "goodix_fp");
 	if (ret)
 		return ERR_PTR(ret);
@@ -448,7 +468,7 @@ static struct gpio_desc *gw3x_request_gpio(struct device *dev,
 	ret = devm_add_action_or_reset(dev, gw3x_gpio_free_action, desc);
 	if (ret)
 		return ERR_PTR(ret);
-	ret = output ? gpiod_direction_output(desc, 0) :
+	ret = output ? gpiod_direction_output(desc, active_low ? 1 : 0) :
 		       gpiod_direction_input(desc);
 	if (ret)
 		return ERR_PTR(ret);
@@ -473,7 +493,7 @@ static int gw3x_get_resources(struct spi_device *spi, struct gf_device *gf_dev)
 	if (IS_ERR(gf_dev->reset_gpio))
 		return PTR_ERR(gf_dev->reset_gpio);
 	gf_dev->irq_gpio = gw3x_request_gpio(dev, np, "goodix,gpio_irq",
-					    false, true);
+					    false, true, NULL);
 	if (IS_ERR(gf_dev->irq_gpio))
 		return PTR_ERR(gf_dev->irq_gpio);
 
@@ -494,6 +514,14 @@ static int gw3x_get_resources(struct spi_device *spi, struct gf_device *gf_dev)
 	if (of_property_read_string(np, "goodix,position", &gf_dev->position))
 		gf_dev->position = "NA";
 	of_property_read_u32(np, "goodix,orient", &gf_dev->orient);
+	gf_dev->spi_speed = GW3X_SPI_BAUD_RATE;
+	if (of_property_read_u32(np, "goodix,spiclk_speed",
+				 &gf_dev->spi_speed) || !gf_dev->spi_speed)
+		gf_dev->spi_speed = GW3X_SPI_BAUD_RATE;
+	spi->max_speed_hz = gf_dev->spi_speed;
+	ret = spi_setup(spi);
+	if (ret)
+		return ret;
 
 	gf_dev->pinctrl = devm_pinctrl_get(dev);
 	if (IS_ERR(gf_dev->pinctrl))
@@ -543,6 +571,8 @@ static int gw3x_probe(struct spi_device *spi)
 	gf_dev->spi = spi;
 	gf_dev->dev = &spi->dev;
 	gf_dev->sensortype = SENSOR_UNKNOWN;
+	device_set_wakeup_capable(&spi->dev, true);
+	device_set_wakeup_enable(&spi->dev, true);
 	mutex_init(&gf_dev->buf_lock);
 	INIT_LIST_HEAD(&gf_dev->device_entry);
 
@@ -557,8 +587,10 @@ static int gw3x_probe(struct spi_device *spi)
 	if (ret)
 		return ret;
 	ret = gw3x_alloc_buffers(gf_dev);
-	if (ret)
+	if (ret) {
+		gw3x_free_buffers(gf_dev);
 		return ret;
+	}
 
 	ret = alloc_chrdev_region(&gf_dev->devno, 0, 1, GF_DEV_NAME);
 	if (ret)
