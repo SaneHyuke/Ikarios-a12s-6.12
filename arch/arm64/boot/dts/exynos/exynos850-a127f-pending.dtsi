@@ -9,23 +9,30 @@
 
 / {
 	/*
-	 * Vibrador — driver genérico CONFIG_INPUT_GPIO_VIBRA já compilado.
-	 * Dado pendente — fonte necessária: GPIO, polaridade e event-function
-	 * no DTBO original SM-A127F, cruzados com o kernel A12s aberto.
+	 * Vibrador — CONFIG_INPUT_GPIO_VIBRA e binding upstream presentes.
+	 * O node permanece totalmente comentado porque a binding exige
+	 * enable-gpios e não é seguro criar uma propriedade GPIO inválida.
+	 * Dado pendente — fonte necessária: GPIO, polaridade, pinctrl e
+	 * alimentação no DTBO original SM-A127F, cruzados com o kernel A12s.
 	 * Não conectar o GPIO ao motor sem confirmar o circuito.
-	 */
+
 	vibrator-pending {
-		compatible = "gpio-vibra";
+		compatible = "gpio-vibrator";
 		status = "disabled";
-		/* gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_HIGH>; */
-		/* pinctrl-names = "default"; */
-		/* pinctrl-0 = <&vibrator_pending_pins>; */
+		// enable-gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_A_CONFIRMAR>;
+		// pinctrl-names = "default";
+		// pinctrl-0 = <&vibrator_pending_pins>;
+		// vcc-supply = <&REGULADOR_A_CONFIRMAR>;
 	};
+	*/
 
 	/*
 	 * Wi-Fi/Bluetooth — chip, barramento e driver ainda não confirmados.
+	 * Evidência preliminar (uma única origem): kernel A12s decompilado
+	 * contém samsung,scsc_wifibt e pins SDIO em exynos3830.dts. Isso não
+	 * comprova o silício, firmwares ou GPIOs de controle do SM-A127F.
 	 * Dado pendente — fonte necessária: DTBO original, kernel A12s aberto,
-	 * manifestos vendor e arquivos de firmware fornecidos com a ROM.
+	 * manifestos vendor e firmwares da ROM, com revisão/build registrada.
 	 * Este node é apenas um checklist; mover para o barramento correto
 	 * depois de identificar o chip e a binding aplicável.
 	 */
@@ -41,9 +48,10 @@
 
 	/*
 	 * Sensores — proximidade, acelerômetro e giroscópio.
-	 * Dado pendente — fonte necessária: nós do DTBO SM-A127F, binding
-	 * upstream de cada sensor e log de enumeração no Android stock.
-	 * Não presumir que todos usam o mesmo barramento I2C.
+	 * Dado pendente — fonte necessária: sensorhub e DTBO SM-A127F, driver
+	 * do sensor e logs do Android stock. O kernel A12s decompilado sugere
+	 * LIS2DL12, mas isso não confirma acelerômetro/giroscópio/proximidade,
+	 * endereços ou IRQs. Não presumir que todos usam o mesmo barramento.
 	 */
 	sensors-pending {
 		status = "disabled";
@@ -56,8 +64,12 @@
 
 	/*
 	 * Câmera principal — sensor e interface ainda não confirmados.
-	 * Dado pendente — fonte necessária: DTBO original, binding do sensor,
-	 * tabela de módulos/câmeras da ROM e esquemático/documentação pública.
+	 * Evidência preliminar (uma única origem): vendor_dt do kernel A12s
+	 * lista S5KGM2, SR846 e GC5035 para principal/frontal/ultra-wide.
+	 * Faltam binding upstream, drivers portados, confirmação do DTBO
+	 * aplicado e uma segunda fonte independente para cada sinal.
+	 * Dado pendente — fonte necessária: DTBO original SM-A127F, binding
+	 * do sensor, tabela de módulos da ROM e documentação pública.
 	 * Este node é um checklist; a estrutura final depende do barramento
 	 * (I2C/CSI) e do driver selecionado.
 	 */
@@ -74,7 +86,10 @@
 
 	/*
 	 * Impressão digital — sensor, interface e driver não confirmados.
-	 * Dado pendente — fonte necessária: DTBO original, binding do sensor,
+	 * Evidência preliminar (uma única origem): DT decompilado aponta
+	 * goodix,fingerprint / GW36T1 em SPI, mas não há driver/binding
+	 * upstream correspondente nem segunda fonte independente.
+	 * Dado pendente — fonte necessária: DTBO original SM-A127F, driver,
 	 * HAL fingerprint da ROM stock e kernel A12s aberto.
 	 */
 	fingerprint-pending {
@@ -87,6 +102,10 @@
 
 	/*
 	 * Modem — chip, interface e protocolo ainda não confirmados.
+	 * Evidência preliminar (uma única origem): DT decompilado menciona
+	 * samsung,exynos-cp, s318ap, shmem e mailbox CP2AP. Não há driver
+	 * Shannon/Exynos CP nem binding upstream nesta árvore; os endereços
+	 * ainda exigem confirmação no DTBO aplicado e segunda fonte.
 	 * Dado pendente — fonte necessária: DTBO original, driver/modem
 	 * remoteproc da ROM stock e documentação do chip.
 	 * Não reutilizar automaticamente DT de outro Exynos 850.
