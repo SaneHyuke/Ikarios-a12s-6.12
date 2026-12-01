@@ -13,5 +13,3 @@ int request_pcie_msi_int(struct link_device *ld,
 #endif
 
 #endif /* end of __LINK_DEVICE_H__ */
-
-\n

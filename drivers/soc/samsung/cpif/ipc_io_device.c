@@ -526,5 +526,3 @@ const struct file_operations *get_ipc_io_fops()
 {
 	return &ipc_io_fops;
 }
-
-\n

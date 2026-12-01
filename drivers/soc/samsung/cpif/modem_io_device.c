@@ -892,5 +892,3 @@ void sipc5_deinit_io_device(struct io_device *iod)
 		break;
 	}
 }
-
-\n

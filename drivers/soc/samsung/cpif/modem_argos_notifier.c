@@ -299,5 +299,3 @@ exit:
 	kfree(argos_nf);
 	return ret;
 }
-
-\n

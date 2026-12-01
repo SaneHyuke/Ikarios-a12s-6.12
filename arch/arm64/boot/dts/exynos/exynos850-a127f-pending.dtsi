@@ -117,6 +117,353 @@
 		mif,link_attrs = <0x7c9>;
 		mif,interrupt_types = <0>;
 		mif,num_iodevs = <0x16>;
+		mif,int_ap2cp_msg = <0>;
+		mif,int_ap2cp_wakeup = <1>;
+		mif,int_ap2cp_status = <2>;
+		mif,int_ap2cp_active = <3>;
+		mif,int_ap2cp_lcd_status = <4>;
+		mif,int_ap2cp_uart_noti = <0x0f>;
+		mif,irq_cp2ap_msg = <0>;
+		mif,irq_cp2ap_status = <2>;
+		mif,irq_cp2ap_active = <3>;
+		mif,irq_cp2ap_wakelock = <8>;
+		mif,irq_cp2ap_ratmode = <9>;
+		legacy_fmt_head_tail_offset = <0x08>;
+		legacy_fmt_buffer_offset = <0x1000>;
+		legacy_fmt_txq_size = <0x1000>;
+		legacy_fmt_rxq_size = <0x1000>;
+		legacy_raw_head_tail_offset = <0x18>;
+		legacy_raw_buffer_offset = <0x3000>;
+		legacy_raw_txq_size = <0x1fd000>;
+		legacy_raw_rxq_size = <0x200000>;
+		ap2cp_msg = <1 0>;
+		cp2ap_msg = <1 1>;
+		ap2cp_united_status = <1 2>;
+		cp2ap_united_status = <1 3>;
+		ap2cp_kerneltime = <1 9>;
+		srinfo_offset = <0xf800>;
+		srinfo_size = <0x800>;
+		clk_table_offset = <0x28>;
+		sbi_lcd_status_mask = <1>;
+		sbi_lcd_status_pos = <0x1b>;
+		sbi_crash_type_mask = <0x0f>;
+		sbi_crash_type_pos = <0x17>;
+		sbi_ext_backtrace_mask = <1>;
+		sbi_ext_backtrace_pos = <0x11>;
+		sbi_uart_noti_mask = <1>;
+		sbi_uart_noti_pos = <0x10>;
+		sbi_ds_det_mask = <3>;
+		sbi_ds_det_pos = <0x0e>;
+		sbi_sys_rev_mask = <0xff>;
+		sbi_sys_rev_pos = <0x06>;
+		sbi_pda_active_mask = <1>;
+		sbi_pda_active_pos = <0x05>;
+		sbi_ap_status_mask = <0x0f>;
+		sbi_ap_status_pos = <1>;
+		sbi_cp_rat_mode_mask = <0x3f>;
+		sbi_cp_rat_mode_pos = <0x1a>;
+		sbi_cp_evs_mode_mask = <1>;
+		sbi_cp_evs_mode_pos = <7>;
+		sbi_cp2ap_wakelock_mask = <1>;
+		sbi_cp2ap_wakelock_pos = <6>;
+		sbi_lte_active_mask = <1>;
+		sbi_lte_active_pos = <5>;
+		sbi_cp_status_mask = <0x0f>;
+		sbi_cp_status_pos = <1>;
+		sbi_ap2cp_kerneltime_sec_mask = <0xfff>;
+		sbi_ap2cp_kerneltime_sec_pos = <0x14>;
+		sbi_ap2cp_kerneltime_usec_mask = <0xfffff>;
+		sbi_ap2cp_kerneltime_usec_pos = <0>;
+		cp_btl_node_name = "ramdump_memshare";
+		legacy_raw_rx_buffer_cached = <0>;
+		sbi_tx_flowctl_mask = <1>;
+		sbi_tx_flowctl_pos = <3>;
+		pktproc_use_36bit_addr = <0>;
+		devfreq_use_dfs_max_freq = <0>;
+		devfreq_cal_id_mif = <0>;
+		iodevs {
+
+			io_device_0 {
+				iod,name = "umts_cass";
+				iod,ch = <0x23>;
+				iod,format = <0x01>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,max_tx_size = <0x800>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x10>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_1 {
+				iod,name = "umts_ipc0";
+				iod,ch = <0xeb>;
+				iod,format = <0x00>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x1000>;
+				iod,dl_num_buffers = <0x20>;
+				iod,dl_buffer_size = <0x1000>;
+			};
+
+			io_device_2 {
+				iod,name = "umts_ipc1";
+				iod,ch = <0xec>;
+				iod,format = <0x00>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x1000>;
+				iod,dl_num_buffers = <0x20>;
+				iod,dl_buffer_size = <0x1000>;
+			};
+
+			io_device_3 {
+				iod,name = "umts_rfs0";
+				iod,ch = <0xf5>;
+				iod,format = <0x02>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x200>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_4 {
+				iod,name = "umts_csd";
+				iod,ch = <0x01>;
+				iod,format = <0x01>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x20>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x40>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_5 {
+				iod,name = "umts_router";
+				iod,ch = <0x19>;
+				iod,format = <0x01>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x10>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_6 {
+				iod,name = "umts_dm0";
+				iod,ch = <0x1c>;
+				iod,format = <0x01>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x80>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_7 {
+				iod,name = "ipc_loopback0";
+				iod,ch = <0xf4>;
+				iod,format = <0x00>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x82>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x20>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_8 {
+				iod,name = "rmnet0";
+				iod,ch = <0x0a>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_9 {
+				iod,name = "rmnet1";
+				iod,ch = <0x0b>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_10 {
+				iod,name = "rmnet2";
+				iod,ch = <0x0c>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_11 {
+				iod,name = "rmnet3";
+				iod,ch = <0x0d>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_12 {
+				iod,name = "rmnet4";
+				iod,ch = <0x0e>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_13 {
+				iod,name = "rmnet5";
+				iod,ch = <0x0f>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_14 {
+				iod,name = "rmnet6";
+				iod,ch = <0x10>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_15 {
+				iod,name = "rmnet7";
+				iod,ch = <0x11>;
+				iod,format = <0x01>;
+				iod,io_type = <0x02>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x00>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x00>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_16 {
+				iod,name = "multipdp_hiprio";
+				iod,ch = <0x00>;
+				iod,format = <0x03>;
+				iod,io_type = <0x03>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x100>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x400>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_17 {
+				iod,name = "multipdp";
+				iod,ch = <0x00>;
+				iod,format = <0x03>;
+				iod,io_type = <0x03>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x180>;
+				iod,ul_num_buffers = <0x200>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x400>;
+				iod,dl_buffer_size = <0x800>;
+			};
+
+			io_device_18 {
+				iod,name = "umts_boot0";
+				iod,ch = <0xd7>;
+				iod,format = <0x04>;
+				iod,io_type = <0x00>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x02>;
+			};
+
+			io_device_19 {
+				iod,name = "umts_ramdump0";
+				iod,ch = <0xe1>;
+				iod,format = <0x05>;
+				iod,io_type = <0x00>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x202>;
+			};
+
+			io_device_20 {
+				iod,name = "smd4";
+				iod,ch = <0x21>;
+				iod,format = <0x01>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x882>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x80>;
+				iod,dl_buffer_size = <0x800>;
+				iod,option_region = "kor_skt";
+			};
+
+			io_device_21 {
+				iod,name = "umts_ciq0";
+				iod,ch = <0x1a>;
+				iod,format = <0x01>;
+				iod,io_type = <0x01>;
+				iod,link_type = <0x00>;
+				iod,attrs = <0x882>;
+				iod,ul_num_buffers = <0x10>;
+				iod,ul_buffer_size = <0x800>;
+				iod,dl_num_buffers = <0x80>;
+				iod,dl_buffer_size = <0x800>;
+				iod,option_region = "usa_spr";
+			};
+		};
 	};
 
 	cp_shmem: cp-shmem {

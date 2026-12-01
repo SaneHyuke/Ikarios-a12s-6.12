@@ -335,5 +335,3 @@ bool check_legacy_tx_pending(struct mem_link_device *mld)
 
 	return false;
 }
-
-\n
