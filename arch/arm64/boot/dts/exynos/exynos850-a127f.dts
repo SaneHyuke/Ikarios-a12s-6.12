@@ -688,7 +688,7 @@
 				regulator-initial-mode = <0x03>;
 			};
 
-			LDO31 {
+			vdd_motor_3p3: LDO31 {
 				regulator-name = "VDD_MOTOR_3P3";
 				regulator-min-microvolt = <0x2dc6c0>;
 				regulator-max-microvolt = <0x2dc6c0>;
