@@ -94,24 +94,72 @@
 	};
 
 	/*
-	 * Modem — chip, interface e protocolo ainda não confirmados.
-	 * Evidência preliminar (uma única origem): DT decompilado menciona
-	 * samsung,exynos-cp, s318ap, shmem e mailbox CP2AP. Não há driver
-	 * Shannon/Exynos CP nem binding upstream nesta árvore; os endereços
-	 * ainda exigem confirmação no DTBO aplicado e segunda fonte.
-	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 concordam em: s318ap/shmem,
-	 * ap2cp_cfg_addr 0x14020000, RESET_REQ IRQ 190, mailbox 0x11920000
-	 * tamanho 0x180 IRQ 51 e cp_rmem 0xd0000000 tamanho 0x8800000.
-	 * Driver vendor: EXYNOS_MODEM_IF/SEC_MODEM_S5000AP/SHM_IPC.
-	 * Dado pendente — fonte necessária: DTBO original, driver/modem
-	 * remoteproc da ROM stock e documentação do chip.
-	 * Não reutilizar automaticamente DT de outro Exynos 850.
+	 * CPIF s318ap/shmem. Endereços e IRQs conferidos no DTBO stock
+	 * SM-A127F, MizKernel 2dfb435 e ProjectDozG 5b14c327. Os dispositivos
+	 * ficam desativados até o preenchimento de todas as tabelas IPC e até
+	 * haver firmware CP compatível para boot/teste.
 	 */
 	modem-pending {
+		compatible = "samsung,exynos-cp";
 		status = "disabled";
-		/* compatible = "COMPATIVEL_A_CONFIRMAR"; */
-		/* memory-region / mboxes / firmware-name: a confirmar. */
-		/* reset / power / wake IRQ GPIOs: valores a confirmar. */
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_SPI 190 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "RESET_REQ";
+		ap2cp_cfg_addr = <0x14020000>;
+		samsung,vgpio-syscon = <&cp_vgpio_syscon>;
+		mif,name = "s318ap";
+		mif,cp_num = <0>;
+		mif,modem_type = <0>;
+		mif,protocol = <0>;
+		mif,ipc_version = <0x32>;
+		mif,link_type = <0>;
+		mif,link_name = "shmem";
+		mif,link_attrs = <0x7c9>;
+		mif,interrupt_types = <0>;
+		mif,num_iodevs = <0x16>;
+	};
+
+	cp_shmem: cp-shmem {
+		compatible = "samsung,exynos-cp-shmem";
+		memory-region = <&cp_rmem>;
+		cp_num = <0>;
+		use_mem_map_on_cp = <1>;
+		status = "disabled";
+
+		regions {
+			cp {
+				region,name = "CP";
+				region,index = <0>;
+				region,rmem = <0>;
+				region,offset = <0>;
+				region,size = <0x6900000>;
+				region,cached = <0>;
+			};
+			vss {
+				region,name = "VSS";
+				region,index = <1>;
+				region,rmem = <0>;
+				region,offset = <0x6900000>;
+				region,size = <0x700000>;
+				region,cached = <0>;
+			};
+			ipc {
+				region,name = "IPC";
+				region,index = <3>;
+				region,rmem = <0>;
+				region,offset = <0x7000000>;
+				region,size = <0x800000>;
+				region,cached = <0>;
+			};
+			btl {
+				region,name = "BTL";
+				region,index = <5>;
+				region,rmem = <0>;
+				region,offset = <0x7800000>;
+				region,size = <0x1000000>;
+				region,cached = <0>;
+			};
+		};
 	};
 };
 
