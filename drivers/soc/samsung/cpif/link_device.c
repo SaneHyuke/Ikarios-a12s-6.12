@@ -4122,5 +4122,3 @@ error:
 	mif_err("xxx\n");
 	return NULL;
 }
-
-\n

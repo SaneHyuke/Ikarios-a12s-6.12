@@ -1077,5 +1077,3 @@ struct modem_ctl *get_mc(void)
 	return g_mc;
 }
 #endif
-
-\n

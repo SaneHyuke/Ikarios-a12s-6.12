@@ -134,5 +134,3 @@ drop:
 	return -1;
 }
 EXPORT_SYMBOL(mbim_xmit);
-
-\n

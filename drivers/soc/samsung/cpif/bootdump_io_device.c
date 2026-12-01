@@ -660,5 +660,3 @@ const struct file_operations *get_bootdump_io_fops()
 {
 	return &bootdump_io_fops;
 }
-
-\n

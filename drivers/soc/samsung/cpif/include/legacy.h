@@ -99,5 +99,3 @@ struct sk_buff *recv_from_legacy_link(struct mem_link_device *mld,
 bool check_legacy_tx_pending(struct mem_link_device *mld);
 
 #endif /* end of __BOOT_H__ */
-
-\n
