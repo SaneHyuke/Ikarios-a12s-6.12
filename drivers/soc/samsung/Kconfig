@@ -7,6 +7,8 @@ menuconfig SOC_SAMSUNG
 
 if SOC_SAMSUNG
 
+source "drivers/soc/samsung/cpif/Kconfig"
+
 config SOC_S5E3830
 	bool "Samsung S5E3830"
 	depends on ARCH_EXYNOS || COMPILE_TEST

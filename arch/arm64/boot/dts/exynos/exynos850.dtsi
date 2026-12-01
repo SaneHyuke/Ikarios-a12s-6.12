@@ -41,6 +41,15 @@
 			compatible = "exynos,fb_handover";
 			status = "disabled";
 		};
+
+		/* CP RAM layout verified against the A127F stock DTBO and MizKernel. */
+		cp_rmem: cp-rmem@d0000000 {
+			compatible = "exynos,modem_if";
+			reg = <0x0 0xd0000000 0x8800000>;
+			rmem_index = <0>;
+			no-map;
+			status = "disabled";
+		};
 	};
 
 	arm-pmu {
@@ -233,6 +242,33 @@
 				offset = <0x3a00>; /* SYSTEM_CONFIGURATION */
 				mask = <0x2>; /* SWRESET_SYSTEM */
 				value = <0x2>; /* reset value */
+			};
+		};
+
+		/* S5E3830 CP handshake VGPIO status window from the vendor CAL table. */
+		cp_vgpio_syscon: syscon@11a50000 {
+			compatible = "syscon";
+			reg = <0x11a50000 0x1800>;
+		};
+
+		cp_mailbox: mailbox@11920000 {
+			compatible = "samsung,exynos-cp-mailbox";
+			reg = <0x11920000 0x180>;
+			interrupt-parent = <&gic>;
+			interrupts = <GIC_SPI 51 IRQ_TYPE_LEVEL_HIGH>;
+			num_shared_reg = <0x0a>;
+			shared_reg_offset = <0x80>;
+			use_sw_reset_reg = <1>;
+			status = "disabled";
+
+			cp_mailbox_irqs {
+				cp_irq_0 {
+					cp_irq,enable = <1>;
+					cp_irq,name = "cp_mbox_irq_0";
+					cp_irq,idx = <0>;
+					cp_irq,sfr = <0 0x10 0x14 0>;
+					cp_irq,affinity = <0>;
+				};
 			};
 		};
 
