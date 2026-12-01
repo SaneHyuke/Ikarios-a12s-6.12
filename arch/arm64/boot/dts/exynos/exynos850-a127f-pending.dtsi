@@ -9,24 +9,18 @@
 
 / {
 	/*
-	 * Vibrador — CONFIG_INPUT_GPIO_VIBRA e binding upstream presentes.
-	 * O node permanece totalmente comentado porque a binding exige
-	 * enable-gpios e não é seguro criar uma propriedade GPIO inválida.
-	 * Dado pendente — fonte necessária: GPIO, polaridade, pinctrl e
-	 * alimentação no DTBO original SM-A127F, cruzados com o kernel A12s.
-	 * O DTBO stock dtbo.1 e o MizKernel 2dfb435 usam samsung,dc_vibrator,
-	 * motor COINDC e VDD_MOTOR_3P3 (LDO31), sem GPIO ou pinctrl.
-	 * Não conectar o GPIO ao motor sem confirmar o circuito.
-
-	vibrator-pending {
-		compatible = "gpio-vibrator";
-		status = "disabled";
-		// enable-gpios = <&PINO_GPIO NUMERO_GPIO GPIO_ACTIVE_A_CONFIRMAR>;
-		// pinctrl-names = "default";
-		// pinctrl-0 = <&vibrator_pending_pins>;
-		// vcc-supply = <&REGULADOR_A_CONFIRMAR>;
+	 * O DTBO stock dtbo.1 confirma o motor COINDC ligado ao LDO31,
+	 * nomeado VDD_MOTOR_3P3, sem GPIO dedicado. A tensão declarada pelo
+	 * próprio DTBO para LDO31 é 3,0 V (0x2dc6c0), apesar do nome.
+	 * Usar o driver upstream regulator-haptic; sem GPIO ou pinctrl.
+	 */
+	vibrator {
+		compatible = "regulator-haptic";
+		haptic-supply = <&vdd_motor_3p3>;
+		min-microvolt = <3000000>;
+		max-microvolt = <3000000>;
+		status = "okay";
 	};
-	*/
 
 	/*
 	 * Wi-Fi/Bluetooth — chip, barramento e driver ainda não confirmados.
