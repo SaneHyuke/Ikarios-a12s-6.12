@@ -178,3 +178,6 @@ sphinx_*/
 
 # Rust analyzer configuration
 /rust-project.json
+
+# Local LLVM toolchain (fetched by build_kernel.sh)
+/toolchains/
