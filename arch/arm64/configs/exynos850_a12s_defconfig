@@ -488,14 +488,32 @@ CONFIG_JOYSTICK_XPAD=y
 CONFIG_INPUT_TOUCHSCREEN=y
 CONFIG_INPUT_GPIO_VIBRA=y
 CONFIG_SENSORS_GW3X=m
-# Wi-Fi, sensores, câmeras, fingerprint e modem aguardam identificação
-# confirmada do hardware e portagem dos drivers; não usar símbolos fictícios.
-# Símbolos vendor encontrados no MizKernel 4.19.162:
-# SCSC_CORE, SCSC_WLAN, SCSC_BT, SENSORS_GW3X, EXYNOS_MODEM_IF,
-# SEC_MODEM_S5000AP, SHM_IPC, LINK_DEVICE_SHMEM, VIDEO_EXYNOS_PABLO_ISP,
-# CAMERA_CIS_GM2_OBJ, CAMERA_CIS_SR846_OBJ, CAMERA_CIS_GC5035_OBJ.
-# SENSORS_GW3X foi portado e habilitado como módulo; os demais aguardam portagem.
-# Não habilitar os demais até portar Kconfigs, drivers, headers e bindings.
+# CPIF (modem s318ap / S5E3830) - valores conforme a referência do MizKernel
+# para o A12s (mizkernel-a12snsxx_defconfig): link SHMEM + SBD legado.
+CONFIG_EXYNOS_MODEM_IF=y
+CONFIG_SEC_MODEM_S5000AP=y
+# CONFIG_SEC_MODEM_S5100 is not set
+CONFIG_MCU_IPC=y
+CONFIG_SHM_IPC=y
+# CONFIG_LINK_DEVICE_WITH_SBD_ARCH is not set
+# CONFIG_CP_ZEROCOPY is not set
+# CONFIG_CP_PKTPROC is not set
+# CONFIG_CP_PKTPROC_V2 is not set
+CONFIG_LINK_DEVICE_SHMEM=y
+# CONFIG_LINK_DEVICE_PCIE is not set
+# CONFIG_LINK_CONTROL_MSG_IOSM is not set
+CONFIG_CP_SECURE_BOOT=y
+# CONFIG_GPIO_DS_DETECT is not set
+CONFIG_CP_UART_NOTI=y
+CONFIG_PMU_UART_SWITCH=y
+CONFIG_CP_BTL=y
+CONFIG_HW_REV_DETECT=y
+CONFIG_MODEM_IF_QOS=y
+# CONFIG_MODEM_IF_LEGACY_QOS is not set
+# CONFIG_MODEM_IF_NET_GRO is not set
+# CONFIG_CACHED_LEGACY_RAW_RX_BUFFER is not set
+# CONFIG_CP_LCD_NOTIFIER is not set
+# CONFIG_CP_GRO_EXCEPTION is not set
 CONFIG_INPUT_SEC_CMD=y
 CONFIG_TOUCHSCREEN_SYNAPTICS_TCM=y
 CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_SPI=y
