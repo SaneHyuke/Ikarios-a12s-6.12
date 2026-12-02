@@ -6,9 +6,10 @@ Port do kernel Linux 6.12.x para o Samsung Galaxy A12s (SM-A127F), SoC Exynos 85
 
 - **Build:** o fluxo de compilação gera `vmlinux`, `Image.gz`, o DTB `exynos850-a127f.dtb` e os módulos. O estado anterior do projeto registrou build concluído com sucesso.
 - **Hardware:** **não testado**. Compilar não significa que os dispositivos inicializam ou funcionam no aparelho.
-- **Validação desta alteração:** os placeholders foram adicionados sem ativação de hardware; isto não substitui um novo build completo nem teste no aparelho.
+- **Drivers vendor portados:** impressão digital Goodix GW36T1, vibrador DC (`dc_vibrator`/`sec_vibrator`) e modem CPIF (`s318ap`/shmem). Nenhum foi validado em hardware.
+- **Validação desta revisão:** as portagens foram verificadas apenas por compilação (`W=1` onde aplicável) e pela checagem do DTB decompilado; isto não substitui teste no aparelho.
 
-> **Segurança:** nenhum pino, endereço I2C, regulador ou compatível específico do A12s pode ser ativado sem referência cruzada de **pelo menos duas fontes independentes e verificáveis**. Enquanto isso não ocorrer, o node deve permanecer `status = "disabled"`. Um GPIO errado pode danificar o aparelho.
+> **Segurança:** nenhum pino, endereço I2C, regulador ou compatível específico do A12s pode ser ativado sem referência cruzada de **pelo menos duas fontes independentes e verificáveis**. Onde não há driver portado e binding confirmada, o node permanece `status = "disabled"`. Um GPIO errado pode danificar o aparelho.
 
 ## O que está integrado
 
@@ -25,39 +26,38 @@ Port do kernel Linux 6.12.x para o Samsung Galaxy A12s (SM-A127F), SoC Exynos 85
 | PMIC | S2MPU12 e SM5714 | `&acpm_mfd_bus`, `&i2c_3` | Integrado; hardware não testado | Validar reguladores, carga e bateria |
 | Áudio codec | `SND_SOC_SMA1303` | `sma1303@1e` | Integrado; hardware não testado | Validar alto-falante e roteamento de áudio |
 | NFC | `NFC_PN547` | `pn547@2b` | Integrado; hardware não testado | Validar IRQ, firmwares e HAL |
-| Vibrador | `CONFIG_INPUT_GPIO_VIBRA=y` (`gpio-vibra.o`) | `vibrator-pending` | Driver compila; node desativado | GPIO, polaridade, pinctrl e função de evento |
-| Wi-Fi/Bluetooth | ainda não identificado | `wifi-bluetooth-pending` | Desativado | Chip, barramento, driver, firmware e GPIOs |
-| Sensores | drivers ainda não identificados | `sensors-pending` | Desativado | Modelos, binding, barramento, endereços, IRQs e alimentação |
-| Câmera principal | driver ainda não identificado | `camera-main-pending` | Desativado | Sensor, interface, clocks, reset, supplies e endpoints |
-| Ultra-wide / frontal | drivers ainda não identificados | checklist no mesmo DTSI pendente | Desativado | Identificar módulos e repetir verificação por câmera |
-| Impressão digital | driver/HAL ainda não identificados | `fingerprint-pending` | Desativado | Sensor, interface, IRQ, reset, driver, binding e HAL |
-| Modem | driver ainda não identificado | `modem-pending` | Desativado | Chip, interface, firmware, memória, IRQs e energia |
+| Vibrador | `CONFIG_DC_VIBRATOR=y`, `CONFIG_SEC_VIBRATOR=y` (`drivers/vibrator`) | `vibrator` (`samsung,dc_vibrator`, LDO31) | Driver portado; node `okay`; hardware não testado | Testar motor COINDC, tensão e timeout |
+| Impressão digital | `CONFIG_SENSORS_GW3X=m` (`drivers/fingerprint`) | `goodix@0` em `&spi_1` | Driver portado; node `okay`; hardware não testado | Validar SPI, IRQ, reset e HAL |
+| Modem | `drivers/soc/samsung/cpif`; `CONFIG_EXYNOS_MODEM_IF`, `CONFIG_SEC_MODEM_S5000AP`, `CONFIG_LINK_DEVICE_SHMEM` | `modem-pending` (`samsung,exynos-cp`) e `cp_shmem` | Driver portado; nodes `disabled` | Tabelas IPC, firmware CP e habilitar nodes |
+| Wi-Fi/Bluetooth | SCSC vendor (não portado) | `wifi-bluetooth-pending` | Identificado (SCSC integrado ao SoC); desativado | Portar SCSC_CORE/WLAN/BT, nó `scsc_wifibt` e firmware |
+| Sensores | A96T3X6/SX9364/LIS2DLC12 (não portados) | `sensors-pending` | Identificado; desativado | Drivers, nós de barramento e sensorhub |
+| Câmera | GM2/SR846/GC02M1/GC5035 (framework fimc-is, não portado) | `camera-main-pending` | Identificado; desativado | Portar fimc-is/CIS e endpoints CSI |
 
 Os símbolos `*_A127F` comentados em `exynos850_a12s_defconfig` são **checklists**, não símbolos Kconfig existentes. Não os trate como opções até que um driver e um Kconfig reais sejam adicionados.
 
-## Placeholders seguros
+## Placeholders e drivers portados
 
-Os componentes pendentes ficam isolados em:
+Os componentes pendentes e os ports ficam isolados em:
 
 - `arch/arm64/boot/dts/exynos/exynos850-a127f-pending.dtsi`
 - `arch/arm64/configs/exynos850_a12s_defconfig`
 
-O DTSI é incluído por `exynos850-a127f.dts`. Todos os nodes ativos estão com `status = "disabled"`; o node do vibrador está totalmente comentado porque sua binding exige `enable-gpios`. Os campos comentados documentam o que precisa ser descoberto; **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados.
+O DTSI é incluído por `exynos850-a127f.dts`. Os nodes **ainda desativados** (`wifi-bluetooth-pending`, `sensors-pending`, `camera-main-pending`, `modem-pending`, `cp_shmem`) permanecem com `status = "disabled"` e os campos comentados são apenas checklist — **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados. Os nodes do vibrador (`samsung,dc_vibrator`) e do fingerprint (`goodix@0`) já estão com `status = "okay"` após a validação cruzada descrita abaixo.
 
 ### Auditoria de 2026-11-30 — Linux 6.12.119
 
-A busca por `exynos850`, `s5e3830` e `exynos3830` confirmou que a árvore não possui os drivers vendor `bcmdhd`, `scsc`, fingerprint Samsung/Goodix ou modem Shannon/Exynos CP. Os símbolos `*_A127F` anteriores eram fictícios e foram removidos do defconfig.
+A busca por `exynos850`, `s5e3830` e `exynos3830` confirmou que a árvore não possui, por padrão, os drivers vendor `bcmdhd`, `scsc`, fingerprint Samsung/Goodix ou modem Shannon/Exynos CP. Os símbolos `*_A127F` anteriores eram fictícios e foram removidos do defconfig.
 
-| Subsistema | Suporte real encontrado | Binding / símbolos Kconfig existentes | Decisão |
+| Subsistema | Suporte upstream encontrado | Binding / símbolos Kconfig existentes | Decisão |
 |---|---|---|---|
-| Vibrador | `drivers/input/misc/gpio-vibra.c` | `input/gpio-vibrator.yaml`; `CONFIG_INPUT_GPIO_VIBRA`; compatível `gpio-vibrator`, propriedade `enable-gpios` | Binding corrigida; node comentado e GPIO pendente |
-| Wi-Fi/BT | Apenas drivers Broadcom genéricos e Bluetooth HCI; não há `bcmdhd`/`scsc` | `CONFIG_BT`, `CONFIG_BT_HCIUART`, `CONFIG_BT_HCIUART_BCM`; `CONFIG_BRCMSMAC` não equivale ao bcmdhd | Não habilitar driver por semelhança de marca |
-| Sensores | Diversos drivers IIO genéricos | Exemplos reais: `CONFIG_BMA400`, `CONFIG_BMC150_ACCEL`, `CONFIG_BMG160`, `CONFIG_VCNL3020`, `CONFIG_SX9310`; cada um exige a binding do sensor correspondente | Nenhum modelo confirmado por duas fontes |
-| Câmeras | Host CSI Samsung legado e sensores I2C genéricos | `CONFIG_VIDEO_SAMSUNG_EXYNOS4_IS`, `CONFIG_VIDEO_S5P_MIPI_CSIS`, `CONFIG_VIDEO_S5K6A3`, `CONFIG_VIDEO_OV5647`; bindings em `Documentation/devicetree/bindings/media/` | Controlador/sensores A12s ainda exigem portagem e validação |
-| Fingerprint | Nenhum driver upstream encontrado | Nenhum `CONFIG_FINGERPRINT_*` real nesta árvore | Driver e binding precisam ser portados |
-| Modem | Core `remoteproc`; nenhum driver Shannon/Exynos CP | `CONFIG_REMOTEPROC`, `CONFIG_REMOTEPROC_CDEV` | Infraestrutura não substitui driver de modem |
+| Vibrador | `drivers/input/misc/gpio-vibra.c` (não aplicável) | `input/gpio-vibrator.yaml`; `CONFIG_INPUT_GPIO_VIBRA` | O A12s não tem GPIO de motor confirmado; migrado para o vendor `samsung,dc_vibrator` (ver abaixo) |
+| Wi-Fi/BT | Apenas drivers Broadcom genéricos e Bluetooth HCI; não há `bcmdhd`/`scsc` | `CONFIG_BT`, `CONFIG_BT_HCIUART`, `CONFIG_BT_HCIUART_BCM` | Wi-Fi/BT é SCSC integrado ao SoC; driver precisa ser portado |
+| Sensores | Diversos drivers IIO genéricos | Exemplos reais: `CONFIG_BMA400`, `CONFIG_BMC150_ACCEL`, `CONFIG_BMG160`, `CONFIG_VCNL3020`, `CONFIG_SX9310` | Modelos identificados na referência 5.10; nenhum driver portado |
+| Câmeras | Host CSI Samsung legado e sensores I2C genéricos | `CONFIG_VIDEO_SAMSUNG_EXYNOS4_IS`, `CONFIG_VIDEO_S5P_MIPI_CSIS`, `CONFIG_VIDEO_S5K6A3`, `CONFIG_VIDEO_OV5647` | Controlador/sensores A12s são fimc-is vendor; exigem portagem |
+| Fingerprint | Nenhum driver upstream encontrado | Nenhum `CONFIG_FINGERPRINT_*` real nesta árvore | Driver Goodix GW36T1 portado (ver abaixo) |
+| Modem | Core `remoteproc`; nenhum driver Shannon/Exynos CP | `CONFIG_REMOTEPROC`, `CONFIG_REMOTEPROC_CDEV` | Infraestrutura não substitui driver de modem; CPIF portado (ver abaixo) |
 
-Na auditoria inicial, a pesquisa no kernel Android A12s decompilado encontrou indícios de SCSC, sensorhub/LIS2DL12, câmeras S5KGM2/SR846/GC5035, fingerprint Goodix GW36T1 e modem `s318ap`. **Esses achados, isoladamente, não autorizavam ativação.** A validação posterior do DTBO stock está documentada abaixo.
+Na auditoria inicial, a pesquisa no kernel Android A12s decompilado encontrou indícios de SCSC, sensorhub/LIS2DL12, câmeras S5KGM2/SR846/GC5035, fingerprint Goodix GW36T1 e modem `s318ap`. **Esses achados, isoladamente, não autorizavam ativação.** A validação posterior do DTBO stock e da referência 5.10 está documentada abaixo.
 
 ### Cruzamento com MizKernel (2026-11-30)
 
@@ -86,20 +86,42 @@ O nó `gw3x` coincide exatamente em:
 
 Com essa segunda fonte, o node `goodix@0` foi adicionado a `&spi_1` com `status = "okay"`. O probe do driver não lê o sensor nem o reseta; energia e reset continuam sob controle dos ioctls do HAL. O driver **não foi testado em hardware**.
 
-O vibrador foi comparado separadamente: o DTBO stock e o MizKernel usam `samsung,dc_vibrator`, motor `COINDC` e supply `VDD_MOTOR_3P3` (LDO31). Nenhuma das fontes contém GPIO ou pinctrl para o motor. Portanto, o node `gpio-vibrator` permanece comentado/desativado; não há pino confirmado para preencher.
+O vibrador foi comparado separadamente: o DTBO stock e o MizKernel usam `samsung,dc_vibrator`, motor `COINDC` e supply `VDD_MOTOR_3P3` (LDO31). Nenhuma das fontes contém GPIO ou pinctrl para o motor, o que descarta o caminho `gpio-vibrator`.
 
-### Viabilidade da portagem dos drivers MizKernel
+### Referência exynos850-5.10 (2026-12-03)
 
-O MizKernel usa Linux 4.19.162 e uma pilha vendor profundamente dependente de APIs Exynos antigas. A portagem não consiste em copiar diretórios:
+Foi adicionada como referência principal a árvore [`rsuntk/android_kernel_samsung_exynos850-5.10`](https://github.com/rsuntk/android_kernel_samsung_exynos850-5.10) (**Linux 5.10.276**), muito mais próxima do nosso 6.12 do que o MizKernel 4.19.
 
-| Subsistema | Componentes vendor | Complexidade | Bloqueios principais |
+- Os DTS de placa `arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dts` e `_r01.dts` são a **fonte legível exata dos dois overlays do DTBO stock** (rev 0 e rev 1–32). O diff contra o `dtbo_entry*.dts` decompilado diverge apenas em separadores multi-string (`, ` vs `\0`). Isso substitui a necessidade de reengenharia do `dtbo.img`.
+- O defconfig `arch/arm64/configs/exynos850-a12snsxx_defconfig` fornece o **conjunto definitivo de drivers** do A12s: `DC_VIBRATOR`/`SEC_VIBRATOR`, `SCSC_CORE`/`SCSC_WLAN`/`SCSC_BT` (plataforma `nacho_s620_erd`), `SENSORS_A96T3X6`/`SENSORS_SX9364`/`SENSORS_GW3X`, `EXYNOS_MODEM_IF`/`SEC_MODEM_S5000AP` e as câmeras `CIS_GM2`/`CIS_SR846`/`CIS_GC02M1`/`CIS_GC5035`.
+- A árvore inclui o driver `drivers/soc/samsung/cpif` completo (66 entradas) e o driver de vibrador vendor.
+
+Esta árvore é tratada como **corroboração vendor** (assim como o MizKernel), não como fonte independente: ela deriva do mesmo kernel Samsung. Porém, por ser a mesma geração 5.10 e trazer os DTS de placa legíveis, é a referência primária para portagem e conferência de pinagem.
+
+### Viabilidade da portagem dos drivers vendor
+
+Os kernels de referência usam Linux 4.19/5.10 e uma pilha vendor dependente de APIs Exynos antigas. A portagem não consiste em copiar diretórios:
+
+| Subsistema | Componentes vendor | Complexidade | Estado no 6.12 |
 |---|---|---|---|
-| Fingerprint GW36T1 | `drivers/fingerprint`, `SENSORS_GW3X`, `fingerprint_common_lsi` | Média | GPIO/pinctrl legado, `class_create`, netlink, TEE e ABI de userspace; não há binding upstream |
-| Modem `s318ap` | `drivers/soc/samsung/cpif`, `EXYNOS_MODEM_IF`, `SEC_MODEM_S5000AP`, `SHM_IPC` | Alta | MCU IPC, PMU/CAL/SMC, secure boot, reserved memory e ABI com modem/RIL |
-| Wi-Fi/Bluetooth | `drivers/net/wireless/scsc`, `drivers/misc/samsung/scsc`, `scsc_bt`, `SCSC_CORE`, `SCSC_WLAN`, `SCSC_BT` | Muito alta | Firmware Maxwell/BSMHCP, `cfg80211_ops`, netif/qdisc internals e platform glue `platform_mif_3830.c` |
-| Câmeras/CSI | `drivers/media/platform/exynos/camera`, `VIDEO_EXYNOS_PABLO_ISP`, `CAMERA_CIS_GM2_OBJ`, `CAMERA_CIS_SR846_OBJ`, `CAMERA_CIS_GC5035_OBJ` | Muito alta | Framework FIMC-IS/Pablo, CSI, DMA/vb2, PHY, setfiles e HAL proprietários |
+| Vibrador DC | `drivers/vibrator/dc`, `drivers/vibrator/common`, `DC_VIBRATOR`/`SEC_VIBRATOR` | Média | **Portado** (ver abaixo) |
+| Fingerprint GW36T1 | `drivers/fingerprint`, `SENSORS_GW3X` | Média | **Portado** (ver abaixo) |
+| Modem `s318ap` | `drivers/soc/samsung/cpif`, `EXYNOS_MODEM_IF`, `SEC_MODEM_S5000AP`, `SHM_IPC` | Alta | **Driver portado**; nodes desativados (ver abaixo) |
+| Wi-Fi/Bluetooth | `drivers/net/wireless/scsc`, `drivers/misc/samsung/scsc`, `scsc_bt`, `SCSC_CORE`/`SCSC_WLAN`/`SCSC_BT` | Muito alta | Identificado; driver ainda não portado |
+| Câmeras/CSI | `drivers/media/platform/exynos/camera`, `VIDEO_EXYNOS_PABLO_ISP`, `CAMERA_CIS_*` | Muito alta | Identificado; driver ainda não portado |
 
-O BT SCSC não usa o stack Bluetooth mainline (`CONFIG_BT` está desligado no MizKernel), e o modem usa SHMEM, não PCIe. Firmwares Wi-Fi/BT e setfiles de câmera ficam fora do kernel.
+O BT SCSC não usa o stack Bluetooth mainline (`CONFIG_BT` está desligado no vendor), e o modem usa SHMEM, não PCIe. Firmwares Wi-Fi/BT e setfiles de câmera ficam fora do kernel.
+
+### Port do vibrador DC
+
+O driver vendor do vibrador DC (`dc_vibrator`, motor COINDC) e a camada core `sec_vibrator` foram portados para o 6.12:
+
+- Código em `drivers/vibrator/dc/` (`dc_vibrator.c`/`.h`, `Kconfig`, `Makefile`) e `drivers/vibrator/common/` (`sec_vibrator.c`, `Kconfig`, `Makefile`); header em `include/linux/vibrator/sec_vibrator.h`.
+- Integração em `drivers/Kconfig` e `drivers/Makefile`; defconfig com `CONFIG_SEC_VIBRATOR=y` e `CONFIG_DC_VIBRATOR=y` (e `CONFIG_INPUT_REGULATOR_HAPTIC` desligado).
+- Adaptações de API para o 6.12: `class_create()` sem o argumento `owner`; `platform_driver.remove` retorna `void`; inclusão de `<linux/hrtimer.h>` e `<linux/mutex.h>` no header.
+- Node DTS `vibrator` (`compatible = "samsung,dc_vibrator"`, `dc_vib,motor_type = "COINDC"`, `dc_vib-supply = <&vdd_motor_3p3>`) com `status = "okay"`.
+
+A compilação dos objetos foi validada e o DTB decompilado confirma `dc_vib-supply` apontando para LDO31 (`VDD_MOTOR_3P3`). O driver **não foi testado em hardware**.
 
 ### Port do fingerprint GW36T1
 
@@ -107,10 +129,17 @@ O driver Goodix foi portado para o 6.12 em `drivers/fingerprint/` e habilitado c
 
 O node DTS foi validado e habilitado após o cruzamento com o DTBO stock descrito acima. O probe não lê o ID do sensor, não reseta nem energiza o dispositivo; essas operações só ocorrem mediante ioctls do HAL. A compilação do módulo foi validada com `W=1`, mas o driver **não foi testado em hardware**.
 
-A recomendação é validar esse fingerprint isoladamente antes de enfrentar SCSC, CPIF e a pilha de câmera. Cada etapa exige fonte independente de pinagem, binding documentada e teste de compilação antes de qualquer ativação.
+### Port do modem CPIF
 
+O driver CPIF (`soc/samsung/cpif`) foi integrado ao 6.12 como um superset do vendor e compila limpo. As opções de modem foram habilitadas no defconfig: `CONFIG_EXYNOS_MODEM_IF`, `CONFIG_SEC_MODEM_S5000AP`, `CONFIG_MCU_IPC`, `CONFIG_SHM_IPC`, `CONFIG_LINK_DEVICE_SHMEM`, `CONFIG_CP_SECURE_BOOT` e `CONFIG_MODEM_IF_QOS`.
 
-Para habilitar um componente:
+Os nodes DTS (`modem-pending` com `samsung,exynos-cp` e `cp_shmem`) permanecem `status = "disabled"` até que todas as tabelas IPC e uma firmware CP compatível estejam disponíveis.
+
+**Cross-check do link (SBD vs SHMEM):** o DT stock usa `mif,link_name = "shmem"` e `SEC_MODEM_S5000AP` seleciona `LINK_DEVICE_SHMEM`. No 6.12 o SBD link (`link_device_memory_sbd.o`) é compilado dentro do bloco `LINK_DEVICE_SHMEM`, e `CONFIG_LINK_DEVICE_WITH_SBD_ARCH` não é referenciado por nenhum código-fonte (Kconfig órfão). O caminho correto para o nosso tree é `LINK_DEVICE_SHMEM`, mantendo `LINK_DEVICE_WITH_SBD_ARCH` desligado.
+
+A ordem recomendada é validar o fingerprint e o vibrador isoladamente antes de enfrentar SCSC, CPIF e a pilha de câmera. Cada etapa exige fonte independente de pinagem, binding documentada e teste de compilação antes de qualquer ativação.
+
+Para habilitar um componente ainda pendente:
 
 1. Identifique o chip/modelo e a binding upstream correspondente.
 2. Obtenha duas fontes independentes que confirmem cada pino, endereço, polaridade, clock, regulador e IRQ.
@@ -123,27 +152,23 @@ Para habilitar um componente:
 
 Nenhuma fonte sozinha é suficiente para ativar pinos. A fonte deve ser específica do **SM-A127F** ou ter correspondência de placa comprovada; não use dados de M12/A13 apenas porque o SoC é parecido.
 
-### 1. Vibrador / haptic
+### 1. Vibrador / haptic — resolvido
 
-Buscar:
+O A12s **não** usa `gpio-vibrator`: o motor COINDC é alimentado por `VDD_MOTOR_3P3` (LDO31) e controlado pelo vendor `samsung,dc_vibrator`, sem GPIO dedicado (`dc_vib,gpio_en` ausente no stock). O driver foi portado e o node está `okay`. Falta apenas validação em hardware.
 
-- GPIO e polaridade do motor;
-- grupo/linha do controlador GPIO (por exemplo, GPA/GPG, **a confirmar**);
-- pinctrl e função de evento/feedback.
+Onde buscar (mantido para confirmação):
 
-Onde buscar:
-
-- **DTBO original do SM-A127F**, extraído da firmware stock compatível com a revisão do aparelho; é a principal fonte de barramento e pinagem.
-- **Kernel Android A12s aberto**, preferencialmente a árvore e revisão correspondentes à ROM, para confirmar o driver e as propriedades.
-- **Samsung Open Source**: portal oficial `opensource.samsung.com`, procurando o modelo SM-A127F e o pacote de kernel/device tree da build exata. Registre a build e o pacote baixado.
-- **Documentação upstream** do driver `gpio-vibra` e sua binding, para validar o formato das propriedades — não para descobrir a pinagem do aparelho.
-- **Referência comunitária específica do A12s**, apenas como segunda fonte e depois de confrontar com DTBO/kernel.
+- **DTBO original do SM-A127F** e os DTS de placa `a12s_eur_open_w00_r00.dts`/`_r01.dts` da referência 5.10.
+- **Samsung Open Source**: portal oficial `opensource.samsung.com`, modelo SM-A127F e a build exata.
+- **Documentação upstream** do driver equivalente, apenas para validar o formato das propriedades.
 
 ### 2. Sensores: proximidade, acelerômetro e giroscópio
 
-Buscar:
+Modelos identificados: A96T3X6 (grip/SAR, `SENSORS_A96T3X6[_SUB]`), SX9364 (SAR, `SENSORS_SX9364[_SUB]`) e LIS2DLC12 (acelerômetro via sensorhub). Barramentos distintos: A96T3X6 em `i2c-gpio`; os demais via sensorhub.
 
-- modelo e `compatible` de cada sensor;
+Buscar (por sensor):
+
+- modelo e `compatible`;
 - controlador I2C e endereço de 7 bits;
 - IRQ: pino GPIO ou interrupção do controlador, tipo e polaridade;
 - alimentação, reset, clock e pinctrl;
@@ -151,13 +176,15 @@ Buscar:
 
 Onde buscar:
 
-- DTBO original SM-A127F: nós filhos de `i2c*`, propriedades `reg`, `interrupts`, GPIOs e supplies.
+- DTS de placa da referência 5.10 e DTBO original SM-A127F: nós filhos de `i2c*`, `reg`, `interrupts`, GPIOs e supplies.
 - Kernel Android A12s aberto: driver, binding, tabela de dispositivos e logs de probe.
 - Samsung Open Source, usando a build/modelo exatos.
 - Binding upstream de cada sensor identificado, para interpretar as propriedades.
-- Logs do Android stock obtidos no próprio aparelho (`dmesg`, `logcat` quando acessível), comparados com os nós do DTBO.
+- Logs do Android stock (`dmesg`, `logcat`) comparados com os nós do DTBO.
 
 ### 3. Câmeras principal, ultra-wide e frontal
+
+Módulos identificados: S5KGM2 (principal), GC5035, GC02M1, GC02M1 macro, 4HA, SR846 (frontal), atuador FP5529 e flash SM5714, sob o framework fimc-is vendor.
 
 Buscar, separadamente para cada módulo:
 
@@ -171,7 +198,7 @@ Buscar, separadamente para cada módulo:
 
 Onde buscar:
 
-- DTBO original: nós de câmera, `camera`/`sensor`, endpoints CSI, clocks e supplies.
+- DTS de placa da referência 5.10 e DTBO original: nós de câmera, endpoints CSI, clocks e supplies.
 - Kernel Android A12s aberto: driver do sensor, board file, binding e tabelas de módulos.
 - Samsung Open Source, build SM-A127F correspondente.
 - ROM/vendor stock: manifestos, arquivos de configuração de câmera e bibliotecas que identificam os sensores.
@@ -180,52 +207,41 @@ Onde buscar:
 
 ### 4. Wi-Fi / Bluetooth
 
-Buscar:
+Identificado: controlador **SCSC integrado ao SoC** (`scsc_wifibt@119C0000`, `compatible = "samsung,scsc_wifibt"`, IRQs MBOX/ALIVE/CFG_REQ/WDOG e syscons `wlbt_remap`/`boot_cfg`), plataforma `nacho_s620_erd`; os pinos `sd2_*` (`gpf2-0..5`) são a interface SDIO do bloco HSI do SoC. Não é um chip SDIO discreto nem `bcmdhd`.
 
-- chip e interface (SDIO/UART/USB/PCIe, a confirmar);
-- driver e `compatible`;
+Buscar (para a portagem):
+
+- driver (`SCSC_CORE`/`SCSC_WLAN`/`SCSC_BT`) e `compatible`;
 - nome exato do firmware Wi-Fi e Bluetooth;
 - `reset-gpios`, `irq-gpios`, wake e clock requests;
 - alimentação, reguladores e pinctrl.
 
 Onde buscar:
 
-- DTBO original: nó Wi-Fi/BT, barramento, GPIOs e `firmware-name`/`firmware-path`.
+- DTS de placa da referência 5.10 e DTBO original: nó `scsc_wifibt`, barramento, GPIOs e `firmware-name`/`firmware-path`.
 - Kernel Android A12s aberto: driver, headers e arquitetura do chip.
 - Partições/vendor da ROM stock: firmwares, manifestos e arquivos de configuração; confira hashes/versão da build.
 - Samsung Open Source, build e modelo exatos.
 - Documentação do driver/firmware identificado, para naming e formato — sem assumir compatibilidade entre chips.
 
-### 5. Impressão digital
+### 5. Impressão digital — resolvido
 
-Buscar:
+Sensor **Goodix GW36T1** via SPI (`spi_1`, CS0, reset `gpg1-1`, IRQ `gpa0-5`, CS `gpp2-1`, supply `VDD_BTP_3P3`/LDO26). O driver foi portado e o node está `okay`. Falta validação em hardware e do HAL.
 
-- modelo do sensor;
-- interface (SPI/I2C, a confirmar) e endereço/CS;
-- IRQ, reset, alimentação e clock;
-- driver, binding e HAL usados pela ROM.
+### 6. Modem — driver portado, nodes desativados
 
-Onde buscar:
+Chip **`s318ap`** com interface SHMEM (não PCIe). O driver CPIF foi integrado e as opções Kconfig habilitadas; os nodes DTS seguem `disabled` até haver tabelas IPC completas e firmware CP compatível para boot/teste.
 
-- DTBO original e kernel Android A12s aberto.
-- Samsung Open Source, build SM-A127F correspondente.
-- Partições vendor/system da ROM stock: HAL `fingerprint`, serviço, manifesto VINTL, bibliotecas e init `.rc`.
-- Binding upstream e documentação do sensor depois da identificação.
+Buscar (para ativar):
 
-A existência de um HAL não prova o modelo do sensor; cruze os dados.
-
-### 6. Modem
-
-Buscar:
-
-- chip/modem e interface com o AP;
-- driver, `compatible` e protocolo;
-- firmware, memory-region, mailboxes;
-- reset, power, wake IRQ e alimentação.
+- firmware, `memory-region`, mailboxes;
+- reset, power, wake IRQ e alimentação;
+- tabelas IPC (`iod`) e parâmetros de link.
 
 Onde buscar:
 
-- DTBO original e kernel Android A12s aberto.
+- DTS de placa da referência 5.10 e DTBO original.
+- Kernel Android A12s aberto.
 - Samsung Open Source, build SM-A127F correspondente.
 - ROM/vendor stock: firmwares, configuração de rádio e serviços de modem.
 - Documentação do modem/controlador identificado.
