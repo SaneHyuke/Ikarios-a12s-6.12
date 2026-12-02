@@ -409,7 +409,7 @@ CONFIG_ZRAM_BACKEND_LZO=y
 CONFIG_ZRAM_WRITEBACK=y
 CONFIG_ZRAM_MULTI_COMP=y
 CONFIG_ZRAM_ANDROID_IOCTL=y
-CONFIG_INPUT_REGULATOR_HAPTIC=y
+# CONFIG_INPUT_REGULATOR_HAPTIC is not set
 CONFIG_BLK_DEV_LOOP=y
 CONFIG_BLK_DEV_LOOP_MIN_COUNT=16
 CONFIG_BLK_DEV_RAM=y
@@ -488,8 +488,13 @@ CONFIG_JOYSTICK_XPAD=y
 CONFIG_INPUT_TOUCHSCREEN=y
 CONFIG_INPUT_GPIO_VIBRA=y
 CONFIG_SENSORS_GW3X=m
-# CPIF (modem s318ap / S5E3830) - valores conforme a referência do MizKernel
-# para o A12s (mizkernel-a12snsxx_defconfig): link SHMEM + SBD legado.
+CONFIG_SEC_VIBRATOR=y
+CONFIG_DC_VIBRATOR=y
+# CPIF (modem s318ap / S5E3830). Conferido contra o kernel de referência
+# exynos850-5.10: o DT stock usa mif,link_name = "shmem" e SEC_MODEM_S5000AP
+# seleciona LINK_DEVICE_SHMEM. No 6.12 o SBD link (link_device_memory_sbd.o)
+# é compilado dentro do bloco LINK_DEVICE_SHMEM e CONFIG_LINK_DEVICE_WITH_SBD_ARCH
+# não é referenciado por nenhum código-fonte (Kconfig órfão) — mantido desligado.
 CONFIG_EXYNOS_MODEM_IF=y
 CONFIG_SEC_MODEM_S5000AP=y
 # CONFIG_SEC_MODEM_S5100 is not set
