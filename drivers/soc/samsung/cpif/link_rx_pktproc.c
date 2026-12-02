@@ -13,6 +13,7 @@
  */
 
 #include <asm/cacheflush.h>
+#include <linux/of.h>
 #include <linux/shm_ipc.h>
 #include "modem_prj.h"
 #include "modem_utils.h"
@@ -115,7 +116,7 @@ static int pktproc_get_pkt_from_ringbuf_mode(struct pktproc_queue *q, struct sk_
 		goto rx_error_on_desc;
 	}
 	if (!q->ppa->use_hw_iocc)
-		__inval_dcache_area(src, len);
+		dcache_inval_poc((unsigned long)src, (unsigned long)src + len);
 	pp_debug("len:%d ch_id:%d src:%pK\n", len, ch_id, src);
 
 	/* Build skb */
@@ -219,7 +220,7 @@ static int pktproc_fill_data_addr(struct pktproc_queue *q)
 			return -ENOMEM;
 		}
 		if (!q->ppa->use_hw_iocc)
-			__inval_dcache_area(addr, MIF_BUFF_DEFAULT_CELL_SIZE);
+			dcache_inval_poc((unsigned long)addr, (unsigned long)addr + MIF_BUFF_DEFAULT_CELL_SIZE);
 
 		desc[*q->fore_ptr].data_addr = (u32)(addr - q->data) +
 						q->q_info->data_base +
@@ -285,7 +286,7 @@ static int pktproc_get_pkt_from_sktbuf_mode(struct pktproc_queue *q, struct sk_b
 		goto rx_error_on_desc;
 	}
 	if (!q->ppa->use_hw_iocc)
-		__inval_dcache_area(src, MIF_BUFF_DEFAULT_CELL_SIZE);
+		dcache_inval_poc((unsigned long)src, (unsigned long)src + MIF_BUFF_DEFAULT_CELL_SIZE);
 	pp_debug("len:%d ch_id:%d src:%pK\n", len, ch_id, src);
 
 	/* Build skb */
@@ -916,7 +917,7 @@ int pktproc_create(struct platform_device *pdev, struct mem_link_device *mld, u3
 	data_size = memsize - (ppa->info_rgn_size + ppa->desc_rgn_size);
 	data_size_by_q = data_size / ppa->num_queue;
 	if (!ppa->use_hw_iocc)
-		__inval_dcache_area(ppa->data_base, data_size);
+		dcache_inval_poc((unsigned long)ppa->data_base, (unsigned long)ppa->data_base + data_size);
 	mif_info("Total data buffer size:0x%08x Queue:%d Size by queue:0x%08x\n",
 					data_size, ppa->num_queue, data_size_by_q);
 

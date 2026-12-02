@@ -26,13 +26,22 @@
 #include <linux/fs.h>
 #include <linux/memblock.h>
 
-#include <linux/smc.h>
+#include <linux/arm-smccc.h>
 
 #include "modem_utils.h"
 #include "cp_btl.h"
 #ifdef CONFIG_LINK_DEVICE_PCIE
 #include "s51xx_pcie.h"
 #endif
+
+static inline long exynos_smc(unsigned long function, unsigned long arg0,
+			      unsigned long arg1, unsigned long arg2)
+{
+	struct arm_smccc_res res;
+
+	arm_smccc_smc(function, arg0, arg1, arg2, 0, 0, 0, 0, &res);
+	return res.a0;
+}
 
 #define BTL_READ_SIZE_MAX	SZ_1M
 #ifdef CONFIG_LINK_DEVICE_PCIE

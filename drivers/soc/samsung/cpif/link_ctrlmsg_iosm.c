@@ -14,7 +14,7 @@
 
 #include "modem_utils.h"
 #include "link_device_memory.h"
-#include "link_device_memory_ctrlmsg_iosm.h"
+#include "link_ctrlmsg_iosm.h"
 
 #ifdef GROUP_MEM_LINK_IOSM_MESSAGE
 
