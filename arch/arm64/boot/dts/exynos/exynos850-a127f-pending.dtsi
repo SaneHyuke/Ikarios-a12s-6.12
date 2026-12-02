@@ -9,32 +9,36 @@
 
 / {
 	/*
-	 * O DTBO stock dtbo.1 confirma o motor COINDC ligado ao LDO31,
-	 * nomeado VDD_MOTOR_3P3, sem GPIO dedicado. A tensão declarada pelo
-	 * próprio DTBO para LDO31 é 3,0 V (0x2dc6c0), apesar do nome.
-	 * Usar o driver upstream regulator-haptic; sem GPIO ou pinctrl.
+	 * Motor COINDC ligado ao LDO31, nomeado VDD_MOTOR_3P3, sem GPIO
+	 * dedicado. Confirmado no DTBO stock SM-A127F e nos DTS boards do
+	 * kernel exynos850-5.10 (a12s_eur_open_w00_r00.dts, nó dc_vibrator):
+	 * compatible "samsung,dc_vibrator", motor_type "COINDC",
+	 * regulator_name "dc_vib" e dc_vib-supply = <&vdd_motor_3p3>.
+	 * A tensão declarada para LDO31 é 3,0 V (0x2dc6c0), apesar do nome.
+	 * Usar o driver vendor DC_VIBRATOR (drivers/vibrator/dc); sem GPIO
+	 * nem pinctrl (dc_vib,gpio_en é opcional e ausente no stock).
 	 */
 	vibrator {
-		compatible = "regulator-haptic";
-		haptic-supply = <&vdd_motor_3p3>;
-		min-microvolt = <3000000>;
-		max-microvolt = <3000000>;
+		compatible = "samsung,dc_vibrator";
+		dc_vib,motor_type = "COINDC";
+		dc_vib,regulator_name = "dc_vib";
+		dc_vib-supply = <&vdd_motor_3p3>;
 		status = "okay";
 	};
 
 	/*
-	 * Wi-Fi/Bluetooth — chip, barramento e driver ainda não confirmados.
-	 * Evidência preliminar (uma única origem): kernel A12s decompilado
-	 * contém samsung,scsc_wifibt e pins SDIO em exynos3830.dts. Isso não
-	 * comprova o silício, firmwares ou GPIOs de controle do SM-A127F.
-	 * Dado pendente — fonte necessária: DTBO original, kernel A12s aberto,
-	 * manifestos vendor e firmwares da ROM, com revisão/build registrada.
-	 * Este node é apenas um checklist; mover para o barramento correto
-	 * depois de identificar o chip e a binding aplicável.
-	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 concordam em SCSC SDIO:
-	 * CLK gpf2-0, CMD gpf2-1, DATA0..3 gpf2-2..5, base 0x119c0000.
-	 * O driver vendor real é SCSC_CORE/SCSC_WLAN, não bcmdhd.
-	 * Dado pendente — fonte necessária: firmware, chip e GPIOs de controle.
+	 * Wi-Fi/Bluetooth — controlador SCSC integrado ao SoC, não um chip
+	 * SDIO discreto. Confirmado no DTS board do kernel exynos850-5.10
+	 * (a12s_eur_open_w00_r00.dts) e no defconfig real do A12s
+	 * (exynos850-a12snsxx_defconfig):
+	 *   scsc_wifibt@119C0000, compatible "samsung,scsc_wifibt",
+	 *   reg 0x119c0000+0x180, IRQs MBOX/ALIVE/CFG_REQ/WDOG e syscons
+	 *   wlbt_remap/boot_cfg; driver SCSC_CORE/SCSC_WLAN/SCSC_BT com
+	 *   plataforma "nacho_s620_erd". O driver vendor real não é bcmdhd.
+	 * Os pinos sd2_* (gpf2-0..5) no exynos850-pinctrl.dtsi são a interface
+	 * SDIO do bloco HSI do SoC.
+	 * Falta no nosso 6.12: portar o driver SCSC e o nó scsc_wifibt do SoC,
+	 * além de firmware e permissões. Este node é apenas um checklist.
 	 */
 	wifi-bluetooth-pending {
 		status = "disabled";
@@ -47,11 +51,16 @@
 	};
 
 	/*
-	 * Sensores — proximidade, acelerômetro e giroscópio.
-	 * Dado pendente — fonte necessária: sensorhub e DTBO SM-A127F, driver
-	 * do sensor e logs do Android stock. O kernel A12s decompilado sugere
-	 * LIS2DL12, mas isso não confirma acelerômetro/giroscópio/proximidade,
-	 * endereços ou IRQs. Não presumir que todos usam o mesmo barramento.
+	 * Sensores — confirmados no DTS board do kernel exynos850-5.10
+	 * (a12s_eur_open_w00_r00.dts) e no defconfig real do A12s:
+	 *   a96t3x6@20 / a96t3x6_sub@21 em i2c-gpio@17 (cell-index 0x11),
+	 *     DVDD VDD_GRIP_3P3, fw abov/a96t356_a12_main.bin / _sub.bin e
+	 *     firmup_cmd 0x3b — grip/SAR (SENSORS_A96T3X6[_SUB]);
+	 *   sx9364 — SAR (SENSORS_SX9364[_SUB]);
+	 *   LIS2DLC12 — acelerômetro via sensorhub (shub_nacho_a12s.bin,
+	 *     acc-lis2dlc12-position = 0x0c), supply VDD_SENSOR_1P8.
+	 * Barramentos distintos: A96T3X6 em i2c-gpio; os demais via sensorhub.
+	 * Falta no 6.12: drivers, nós dos barramentos e o sensorhub.
 	 */
 	sensors-pending {
 		status = "disabled";
@@ -63,24 +72,22 @@
 	};
 
 	/*
-	 * Câmera principal — sensor e interface ainda não confirmados.
-	 * Evidência preliminar (uma única origem): vendor_dt do kernel A12s
-	 * lista S5KGM2, SR846 e GC5035 para principal/frontal/ultra-wide.
-	 * Faltam binding upstream, drivers portados, confirmação do DTBO
-	 * aplicado e uma segunda fonte independente para cada sinal.
-	 * Dado pendente — fonte necessária: DTBO original SM-A127F, binding
-	 * do sensor, tabela de módulos da ROM e documentação pública.
-	 * Este node é um checklist; a estrutura final depende do barramento
-	 * (I2C/CSI) e do driver selecionado.
-	 * MizKernel 2dfb435 e ProjectDozG 5b14c327 contêm o mesmo header
-	 * is-vendor-sensor-pwr_aau_v12s_r01.h (SHA-256 07fe0c660252d069f
-	 * 397e5beada0ee885ac9c4bcdc6e77d120a4dc35ea261efa):
+	 * Câmera — módulos confirmados no DTS board do kernel exynos850-5.10
+	 * (a12s_eur_open_w00_r00.dts) e no defconfig real do A12s (CIS):
+	 *   traseira: S5KGM2 (is_sensor_gm2@3D), GC5035@7E, GC02M1@6E,
+	 *     GC02M1 macro@A4 e 4HA@5A;
+	 *   frontal: SR846 (is_sensor_sr846@42);
+	 *   atuador FP5529 e flash SM5714.
+	 * Os sensores usam o framework fimc-is vendor; não há binding upstream
+	 * destes CIS nem driver portado no 6.12. O cabeamento por módulo
+	 * (I2C/MCLK/reset/AVDD/DVDD) só consta nos dumps MizKernel 2dfb435 e
+	 * ProjectDozG 5b14c327, com o mesmo header is-vendor-sensor-pwr:
 	 * GM2: I2C0, MCLK0, reset gpa2-3, AVDD gpa2-6, DVDD l29_reg;
 	 * SR846: I2C1, MCLK1, reset gpa2-4, AVDD/DVDD gpa2-2;
 	 * GC5035: I2C3, MCLK2, reset gpa2-7, AVDD/DVDD gpg3-0;
 	 * IOVDD comum: gpa1-7; MIPI_SEL1 gpg2-5; MIPI_SEL2 gpg2-7.
-	 * Valores somente comentados: não há binding upstream destes módulos
-	 * nem prova de independência de procedência entre os dois dumps.
+	 * Este node é um checklist; a estrutura final depende do driver
+	 * fimc-is portado e do barramento (I2C/CSI).
 	 */
 	camera-main-pending {
 		status = "disabled";
@@ -95,9 +102,16 @@
 
 	/*
 	 * CPIF s318ap/shmem. Endereços e IRQs conferidos no DTBO stock
-	 * SM-A127F, MizKernel 2dfb435 e ProjectDozG 5b14c327. Os dispositivos
-	 * ficam desativados até o preenchimento de todas as tabelas IPC e até
-	 * haver firmware CP compatível para boot/teste.
+	 * SM-A127F, no DTS board do kernel exynos850-5.10
+	 * (a12s_eur_open_w00_r00.dts, nó cpif: compatible "samsung,exynos-cp",
+	 * IRQ 190 = 0xbe level-high, link_name "shmem") e nos dumps MizKernel
+	 * 2dfb435 e ProjectDozG 5b14c327.
+	 * Cross-check do link (SBD vs SHMEM): o DT usa "shmem" e
+	 * SEC_MODEM_S5000AP seleciona LINK_DEVICE_SHMEM. No 6.12 o SBD link é
+	 * compilado dentro de LINK_DEVICE_SHMEM e LINK_DEVICE_WITH_SBD_ARCH é
+	 * um Kconfig órfão — este é o caminho correto para o nosso tree.
+	 * Os dispositivos ficam desativados até o preenchimento de todas as
+	 * tabelas IPC e até haver firmware CP compatível para boot/teste.
 	 */
 	modem-pending {
 		compatible = "samsung,exynos-cp";
