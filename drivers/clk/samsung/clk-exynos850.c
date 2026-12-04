@@ -500,7 +500,8 @@ static const struct samsung_gate_clock top_gate_clks[] __initconst = {
 
 	/* APM */
 	GATE(CLK_GOUT_CLKCMU_APM_BUS, "gout_clkcmu_apm_bus",
-	     "mout_clkcmu_apm_bus", CLK_CON_GAT_GATE_CLKCMU_APM_BUS, 21, 0, 0),
+	     "mout_clkcmu_apm_bus", CLK_CON_GAT_GATE_CLKCMU_APM_BUS, 21,
+	     CLK_IS_CRITICAL, 0),
 
 	/* AUD */
 	GATE(CLK_GOUT_AUD, "gout_aud", "mout_aud",
@@ -1195,6 +1196,7 @@ static const struct samsung_pll_rate_table cpu_pll_rates[] __initconst = {
 	PLL_35XX_RATE(26 * MHZ, 247000000U,  114, 3, 2),
 	PLL_35XX_RATE(26 * MHZ, 182000000U,  168, 3, 3),
 	PLL_35XX_RATE(26 * MHZ, 130000000U,  120, 3, 3),
+	{ }
 };
 
 static const struct samsung_pll_clock cpucl0_pll_clks[] __initconst = {
