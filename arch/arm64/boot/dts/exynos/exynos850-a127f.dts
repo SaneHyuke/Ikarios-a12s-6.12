@@ -34,7 +34,7 @@
 
 	chosen {
 		stdout-path = &serial_0;
-		bootargs = "console=ttyS0,115200n8 rootwait lcdtype=0xaa240";
+		bootargs = "console=ttySAC0,115200n8 earlycon=exynos4210,0x13820000 rootwait lcdtype=0xaa240 androidboot.boot_devices=12100000.dwmmc0 firmware_class.path=/vendor/firmware";
 	};
 
 	reg_usb_dummy: regulator-usb-dummy {
@@ -833,6 +833,10 @@
 	status = "okay";
 };
 
+&usi_spi_0 {
+	status = "okay";
+};
+
 &spi_1 {
 	status = "okay";
 	num-cs = <3>;
@@ -989,7 +993,18 @@
 	cap-mmc-highspeed;
 	non-removable;
 	mmc-hs400-enhanced-strobe;
+	card-detect-delay = <200>;
+	clock-frequency = <800000000>;
 	bus-width = <8>;
+	samsung,dw-mshc-ciu-div = <3>;
+	samsung,dw-mshc-sdr-timing = <0 4>;
+	samsung,dw-mshc-ddr-timing = <2 4>;
+	samsung,dw-mshc-hs400-timing = <0 2>;
+
+	pinctrl-names = "default";
+	pinctrl-0 = <&sd0_clk_pins &sd0_cmd_pins &sd0_rdqs_pins
+		     &sd0_nreset_pins &sd0_bus1_pins &sd0_bus4_pins
+		     &sd0_bus8_pins>;
 };
 
 &usbdrd {

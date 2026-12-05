@@ -599,7 +599,12 @@
 	};
 };
 
-&spi_1 {
+&spi_0 {
+	status = "okay";
+	num-cs = <1>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi_fp_clk &spi_fp_cs &spi_fp_miso &spi_fp_mosi>;
+
 	goodix@0 {
 		compatible = "goodix,fingerprint";
 		reg = <0>;
