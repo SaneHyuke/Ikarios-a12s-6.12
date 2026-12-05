@@ -76,5 +76,14 @@ for artifact in "${ARTIFACTS[@]}"; do
 	}
 done
 
+# Package AnyKernel3 (zip + tar.gz)
+AK_OUT_DIR="$OUT_DIR"
+if command -v zip >/dev/null 2>&1; then
+	"$ROOT/tools/pack_anykernel.sh" 		--kernel "$ROOT/arch/arm64/boot/Image.gz" 		--dtb "$ROOT/arch/arm64/boot/dts/exynos/exynos850-a127f.dtb" 		--out "$AK_OUT_DIR"
+else
+	echo "WARN: 'zip' not found; skipping AnyKernel3 zip/tar packaging." >&2
+	echo "Install zip and run: tools/pack_anykernel.sh --out $AK_OUT_DIR" >&2
+fi
+
 echo "Build complete:"
-ls -lh "${ARTIFACTS[@]}"
+ls -lh "${ARTIFACTS[@]}" "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.zip "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.tar.gz 2>/dev/null || true
