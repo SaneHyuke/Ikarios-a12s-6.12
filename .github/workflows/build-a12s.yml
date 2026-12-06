@@ -1,0 +1,138 @@
+name: Build A12s Kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_format:
+        description: 'Formato do pacote AnyKernel3'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - zip
+          - tar.gz
+          - both
+      publish_release:
+        description: 'Publicar GitHub Release com os artefatos'
+        required: true
+        default: false
+        type: boolean
+      release_tag:
+        description: 'Tag da release (ex: a12s-v1). Se vazio, usa data/sha'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (A12s / SM-A127F)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison flex build-essential libssl-dev libelf-dev \
+            clang lld llvm \
+            python3 dwarves rsync \
+            zip tar gzip cpio
+
+      - name: Prepare toolchains (AOSP clang)
+        env:
+          TOOLCHAINS_DIR: ${{ github.workspace }}/../toolchains
+          CLANG_VERSION: clang-r614150
+        run: |
+          mkdir -p "$TOOLCHAINS_DIR"
+          if [ ! -x "$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION/bin/clang" ]; then
+            git clone --depth=1 https://github.com/SaneHyuke/toolchains.git "$TOOLCHAINS_DIR"
+          fi
+          if [ ! -x "$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION/bin/clang" ]; then
+            echo "AOSP clang not found, falling back to system clang"
+          else
+            echo "CLANG_DIR=$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build kernel
+        env:
+          JOBS: ${{ github.run_attempt && 4 || 4 }}
+        run: |
+          chmod +x build_kernel.sh tools/pack_anykernel.sh
+          ./build_kernel.sh
+
+      - name: Select package artifacts
+        id: pkg
+        shell: bash
+        run: |
+          FORMAT="${{ inputs.package_format }}"
+          OUT="out/a12s"
+          FILES=""
+          case "$FORMAT" in
+            zip)
+              FILES="$OUT/RiggsDosson-A12s-AnyKernel3.zip"
+              ;;
+            tar.gz)
+              FILES="$OUT/RiggsDosson-A12s-AnyKernel3.tar.gz"
+              ;;
+            both)
+              FILES="$OUT/RiggsDosson-A12s-AnyKernel3.zip"$'\n'"$OUT/RiggsDosson-A12s-AnyKernel3.tar.gz"
+              ;;
+            *)
+              echo "Formato inválido: $FORMAT" >&2
+              exit 1
+              ;;
+          esac
+
+          echo "files<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$FILES" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+          echo "format=$FORMAT" >> "$GITHUB_OUTPUT"
+
+          # Always include raw build outputs too
+          echo "images<<EOF" >> "$GITHUB_OUTPUT"
+          echo "arch/arm64/boot/Image.gz" >> "$GITHUB_OUTPUT"
+          echo "arch/arm64/boot/dts/exynos/exynos850-a127f.dtb" >> "$GITHUB_OUTPUT"
+          echo "out/a12s/a12s-modules.tar.gz" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiggsDosson-A12s-${{ inputs.package_format }}-${{ github.sha }}
+          path: |
+            ${{ steps.pkg.outputs.files }}
+            ${{ steps.pkg.outputs.images }}
+          if-no-files-found: error
+
+      - name: Compute release tag
+        id: rel
+        if: ${{ inputs.publish_release }}
+        shell: bash
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="a12s-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          name: RiggsDosson A12s (${{ steps.rel.outputs.tag }})
+          draft: false
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            ${{ steps.pkg.outputs.files }}
+            arch/arm64/boot/Image.gz
+            arch/arm64/boot/dts/exynos/exynos850-a127f.dtb
+            out/a12s/a12s-modules.tar.gz
