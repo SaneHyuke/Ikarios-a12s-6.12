@@ -11,6 +11,10 @@
 # Normal rules (sorted alphabetically)
 #
 .*
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml
+!.github/workflows/*.yaml
 *.a
 *.asn1.[ch]
 *.bin
