@@ -250,9 +250,19 @@ Não copie nós de modem de outro aparelho Exynos 850 sem comprovar a mesma plac
 
 ## Build
 
-Requisitos: Linux, Clang/LLD compatível, `make`, `tar` e `gzip`. O script usa `../toolchains/clang/host/linux-x86/clang-r614150` por padrão; é possível sobrescrever `CLANG_DIR`.
+Requisitos: Linux, LLVM/Clang compatível (`clang`, `ld.lld`, `llvm-ar`, `llvm-nm`), `make`, `tar` e `gzip`. Para gerar o pacote AnyKernel3 também é necessário `zip`.
+
+O `build_kernel.sh` procura por padrão o toolchain em `../toolchains/clang/host/linux-x86/clang-r614150` (ou usa `TOOLCHAINS_DIR`/`CLANG_VERSION`). Se o repositório de toolchains não estiver presente, o script tenta usar o LLVM do sistema (`clang`/`ld.lld` no `PATH`). Também é possível apontar um toolchain manualmente com `CLANG_DIR`.
 
 ```bash
+# opção 1: usar toolchains do projeto
+git clone https://github.com/SaneHyuke/toolchains.git ../toolchains
+./build_kernel.sh
+
+# opção 2: usar um clang local
+CLANG_DIR=/caminho/para/clang ./build_kernel.sh
+
+# opção 3: usar clang/lld já instalados no sistema (no PATH)
 ./build_kernel.sh
 ```
 
@@ -261,6 +271,14 @@ Saídas esperadas:
 - `arch/arm64/boot/Image.gz`
 - `arch/arm64/boot/dts/exynos/exynos850-a127f.dtb`
 - `out/a12s/a12s-modules.tar.gz`
+- `out/a12s/RiggsDosson-A12s-AnyKernel3.zip` (requer `zip`)
+- `out/a12s/RiggsDosson-A12s-AnyKernel3.tar.gz` (requer `zip`)
+
+Para gerar apenas os pacotes AnyKernel3 (após compilar):
+
+```bash
+tools/pack_anykernel.sh --out out/a12s
+```
 
 Para validar apenas o device tree após mudanças nos placeholders:
 
@@ -268,7 +286,7 @@ Para validar apenas o device tree após mudanças nos placeholders:
 make ARCH=arm64 LLVM=1 exynos/exynos850-a127f.dtb
 ```
 
-Isso valida sintestrutura do DTS, **não** a segurança elétrica nem a funcionalidade.
+Isso valida a estrutura do DTS, **não** a segurança elétrica nem a funcionalidade.
 
 ## Como colaborar
 

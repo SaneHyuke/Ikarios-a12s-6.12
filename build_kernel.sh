@@ -14,23 +14,33 @@ CLANG_VERSION="${CLANG_VERSION:-clang-r614150}"
 if [ -z "${CLANG_DIR:-}" ]; then
 	CLANG_DIR="$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION"
 	if [ ! -x "$CLANG_DIR/bin/clang" ]; then
-		if [ ! -x "$TOOLCHAINS_DIR/fetch-clang.sh" ]; then
+		if [ -x "$TOOLCHAINS_DIR/fetch-clang.sh" ]; then
+			echo "Downloading $CLANG_VERSION from the toolchains repository..."
+			"$TOOLCHAINS_DIR/fetch-clang.sh" "$CLANG_VERSION"
+		elif command -v clang >/dev/null 2>&1 && command -v ld.lld >/dev/null 2>&1; then
+			# Fallback to system LLVM toolchain when the prebuilt toolchains repo is unavailable.
+			CLANG_DIR=""
+		else
 			echo "ERROR: toolchain not found at $CLANG_DIR" >&2
-			echo "Clone https://github.com/SaneHyuke/toolchains.git to $TOOLCHAINS_DIR or set CLANG_DIR" >&2
+			echo "Opções:" >&2
+			echo "  1) Clone https://github.com/SaneHyuke/toolchains.git em $TOOLCHAINS_DIR" >&2
+			echo "  2) Defina CLANG_DIR=/caminho/para/clang (deve conter bin/clang)" >&2
+			echo "  3) Instale clang/lld/llvm no sistema (clang e ld.lld no PATH)" >&2
 			exit 1
 		fi
-		echo "Downloading $CLANG_VERSION from the toolchains repository..."
-		"$TOOLCHAINS_DIR/fetch-clang.sh" "$CLANG_VERSION"
 	fi
 fi
 
-if [ ! -x "$CLANG_DIR/bin/clang" ]; then
-	echo "ERROR: clang not found at $CLANG_DIR/bin/clang" >&2
-	exit 1
+if [ -n "$CLANG_DIR" ]; then
+	if [ ! -x "$CLANG_DIR/bin/clang" ]; then
+		echo "ERROR: clang not found at $CLANG_DIR/bin/clang" >&2
+		exit 1
+	fi
+	export PATH="$CLANG_DIR/bin:$PATH"
+	echo "Using toolchain: $CLANG_DIR"
+else
+	echo "Using system LLVM toolchain: $(command -v clang)"
 fi
-
-export PATH="$CLANG_DIR/bin:$PATH"
-echo "Using toolchain: $CLANG_DIR"
 
 for tool in clang ld.lld llvm-ar llvm-nm make depmod tar gzip; do
 	command -v "$tool" >/dev/null || {
