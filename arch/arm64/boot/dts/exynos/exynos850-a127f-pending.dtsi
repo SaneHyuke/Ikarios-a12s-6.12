@@ -622,3 +622,33 @@
 		status = "okay";
 	};
 };
+
+/*
+ * SCSC Wi-Fi/BT (Maxwell S620 / nacho_s620_erd) — port in progress.
+ *
+ * Source (vendor reference, same SoC/platform):
+ * - rsuntk/android_kernel_samsung_exynos850-5.10: arch/arm64/boot/dts/exynos/s5e3830.dts
+ *   scsc_wifibt@119C0000, wlbt_remap@14C50000, boot_cfg@14C60000
+ * - exynos850-a12snsxx_defconfig: CONFIG_SCSC_CORE/PLATFORM/WLAN/BT_*
+ *
+ * Extracted (s5e3830.dts, disabled until cross-validated/ported):
+ *   scsc_wifibt@119C0000 {
+ *     compatible = "samsung,scsc_wifibt";
+ *     reg = <0x0 0x119c0000 0x180>;
+ *     interrupts = <GIC_SPI 54 IRQ_TYPE_LEVEL_HIGH>,  // MBOX
+ *                  <GIC_SPI 38 IRQ_TYPE_LEVEL_HIGH>,  // ALIVE
+ *                  <GIC_SPI 230 IRQ_TYPE_LEVEL_HIGH>, // CFG_REQ
+ *                  <GIC_SPI 231 IRQ_TYPE_LEVEL_HIGH>; // WDOG
+ *     interrupt-names = "MBOX", "ALIVE", "CFG_REQ", "WDOG";
+ *     samsung,syscon-phandle = <&pmu_system_controller>;
+ *     // TODO: map wlbt_remap@14c50000, boot_cfg@14c60000, dbus_baaw@14c20000,
+ *     //       pbus_baaw@14c30000, i3c_apm_pmic@11a00000 syscon phandles; add
+ *     //       memory-region (SCSC WLAN/BT SHMEM) and gpf2 sd2 pinctrl.
+ *     status = "disabled";
+ *   };
+ *
+ * TODO: add reserved-memory regions for WLAN/BT shared memory, enable syscon
+ * nodes (wlbt_remap/boot_cfg/baaw), and confirm gpf2 sd2_* pinctrl from
+ * a12s overlay + 5.10 s5e3830.dts before enabling.
+ */
+
