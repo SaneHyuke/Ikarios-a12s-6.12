@@ -274,6 +274,8 @@ Saídas esperadas:
 - `out/a12s/RiggsDosson-A12s-AnyKernel3.zip` (requer `zip`)
 - `out/a12s/RiggsDosson-A12s-AnyKernel3.tar.gz` (requer `zip`)
 
+O workflow `.github/workflows/build-a12s.yml` gera o ZIP AnyKernel3. Para incluir `odin.tar`, selecione `odin.tar` ou `both` e informe em `boot_image_path` um `boot.img` completo, compatível e já atualizado com este kernel. O arquivo Odin contém esse `boot.img` como membro `boot.img`; o kernel compilado (`Image.gz`) não substitui a imagem de boot, pois não inclui ramdisk.
+
 Para gerar apenas os pacotes AnyKernel3 (após compilar):
 
 ```bash
