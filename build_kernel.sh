@@ -103,4 +103,4 @@ else
 fi
 
 echo "Build complete:"
-ls -lh "${ARTIFACTS[@]}" "${DTBO_ARTIFACTS[@]}" "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.zip "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.tar.gz 2>/dev/null || true
+ls -lh "${ARTIFACTS[@]}" "${DTBO_ARTIFACTS[@]}" "$AK_OUT_DIR"/IKARIOS-A12s-AnyKernel3.zip "$AK_OUT_DIR"/IKARIOS-A12s-AnyKernel3.tar.gz 2>/dev/null || true
