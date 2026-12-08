@@ -123,7 +123,9 @@ jobs:
           # Always include raw build outputs too
           echo "images<<EOF" >> "$GITHUB_OUTPUT"
           echo "arch/arm64/boot/Image.gz" >> "$GITHUB_OUTPUT"
-          echo "arch/arm64/boot/dts/exynos/exynos850-a127f.dtb" >> "$GITHUB_OUTPUT"
+          echo "arch/arm64/boot/dts/exynos/exynos850-a12s.dtb" >> "$GITHUB_OUTPUT"
+          echo "arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo" >> "$GITHUB_OUTPUT"
+          echo "arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo" >> "$GITHUB_OUTPUT"
           echo "out/a12s/a12s-modules.tar.gz" >> "$GITHUB_OUTPUT"
           echo "EOF" >> "$GITHUB_OUTPUT"
 
@@ -159,5 +161,7 @@ jobs:
           files: |
             ${{ steps.pkg.outputs.files }}
             arch/arm64/boot/Image.gz
-            arch/arm64/boot/dts/exynos/exynos850-a127f.dtb
+            arch/arm64/boot/dts/exynos/exynos850-a12s.dtb
+            arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo
+            arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo
             out/a12s/a12s-modules.tar.gz

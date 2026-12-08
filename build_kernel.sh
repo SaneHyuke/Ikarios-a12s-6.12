@@ -60,7 +60,9 @@ MAKE_FLAGS=(
 
 mkdir -p "$OUT_DIR"
 make "${MAKE_FLAGS[@]}" exynos850_a12s_defconfig
-make "${MAKE_FLAGS[@]}" -j"$JOBS" Image.gz exynos/exynos850-a127f.dtb modules
+make "${MAKE_FLAGS[@]}" -j"$JOBS" Image.gz exynos/exynos850-a12s.dtb modules
+# Build original A12s DTBOs (best-effort; do not fail the whole build if dtbo-only issues occur)
+make "${MAKE_FLAGS[@]}" -j"$JOBS" samsung/a12s/a12s_eur_open_w00_r00.dtbo samsung/a12s/a12s_eur_open_w00_r01.dtbo || echo "WARN: DTBO build failed (continuing)"
 
 KERNELRELEASE="$(make "${MAKE_FLAGS[@]}" -s kernelrelease)"
 make "${MAKE_FLAGS[@]}" INSTALL_MOD_PATH="$MODULES_INSTALL_DIR" modules_install
@@ -75,8 +77,13 @@ tar --sort=name --mtime="@${SOURCE_DATE_EPOCH:-0}" \
 
 ARTIFACTS=(
 	arch/arm64/boot/Image.gz
-	arch/arm64/boot/dts/exynos/exynos850-a127f.dtb
+	arch/arm64/boot/dts/exynos/exynos850-a12s.dtb
 	"$MODULES_ARCHIVE"
+)
+
+DTBO_ARTIFACTS=(
+	arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo
+	arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo
 )
 
 for artifact in "${ARTIFACTS[@]}"; do
@@ -89,11 +96,11 @@ done
 # Package AnyKernel3 (zip + tar.gz)
 AK_OUT_DIR="$OUT_DIR"
 if command -v zip >/dev/null 2>&1; then
-	"$ROOT/tools/pack_anykernel.sh" 		--kernel "$ROOT/arch/arm64/boot/Image.gz" 		--dtb "$ROOT/arch/arm64/boot/dts/exynos/exynos850-a127f.dtb" 		--out "$AK_OUT_DIR"
+	"$ROOT/tools/pack_anykernel.sh" 		--kernel "$ROOT/arch/arm64/boot/Image.gz" 		--dtb "$ROOT/arch/arm64/boot/dts/exynos/exynos850-a12s.dtb" 		--out "$AK_OUT_DIR"
 else
 	echo "WARN: 'zip' not found; skipping AnyKernel3 zip/tar packaging." >&2
 	echo "Install zip and run: tools/pack_anykernel.sh --out $AK_OUT_DIR" >&2
 fi
 
 echo "Build complete:"
-ls -lh "${ARTIFACTS[@]}" "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.zip "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.tar.gz 2>/dev/null || true
+ls -lh "${ARTIFACTS[@]}" "${DTBO_ARTIFACTS[@]}" "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.zip "$AK_OUT_DIR"/RiggsDosson-A12s-AnyKernel3.tar.gz 2>/dev/null || true
