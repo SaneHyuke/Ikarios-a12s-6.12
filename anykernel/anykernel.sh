@@ -4,7 +4,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=RiggsDosson for Samsung Galaxy A12s (SM-A127F / Exynos 850)
+kernel.string=IKARIOS-A12s for Samsung Galaxy A12s (SM-A127F / Exynos 850)
 do.devicecheck=1
 do.modules=0
 do.systemless=1

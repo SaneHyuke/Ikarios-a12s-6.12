@@ -1,4 +1,4 @@
-# RiggsDosson — Galaxy A12s (SM-A127F) / Exynos 850 / Linux 6.12
+# IKARIOS-A12s — Galaxy A12s (SM-A127F) / Exynos 850 / Linux 6.12
 
 Port do kernel Linux 6.12.x para o Samsung Galaxy A12s (SM-A127F), SoC Exynos 850 / S5E3830.
 
@@ -273,8 +273,8 @@ Saídas esperadas:
 - `arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo` (DTBO original A12s)
 - `arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo` (DTBO original A12s)
 - `out/a12s/a12s-modules.tar.gz`
-- `out/a12s/RiggsDosson-A12s-AnyKernel3.zip` (requer `zip`)
-- `out/a12s/RiggsDosson-A12s-AnyKernel3.tar.gz` (requer `zip`)
+- `out/a12s/IKARIOS-A12s-AnyKernel3.zip` (requer `zip`)
+- `out/a12s/IKARIOS-A12s-AnyKernel3.tar.gz` (requer `zip`)
 
 O workflow `.github/workflows/build-a12s.yml` gera o ZIP AnyKernel3. Para incluir `odin.tar`, selecione `odin.tar` ou `both` e informe em `boot_image_path` um `boot.img` completo, compatível e já atualizado com este kernel. O arquivo Odin contém esse `boot.img` como membro `boot.img`; o kernel compilado (`Image.gz`) não substitui a imagem de boot, pois não inclui ramdisk.
 
