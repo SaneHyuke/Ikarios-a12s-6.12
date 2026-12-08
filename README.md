@@ -4,7 +4,7 @@ Port do kernel Linux 6.12.x para o Samsung Galaxy A12s (SM-A127F), SoC Exynos 85
 
 ## Estado atual
 
-- **Build:** o fluxo de compilação gera `vmlinux`, `Image.gz`, o DTB `exynos850-a127f.dtb` e os módulos. O estado anterior do projeto registrou build concluído com sucesso.
+- **Build:** o fluxo de compilação gera `vmlinux`, `Image.gz`, o DTB `exynos850-a12s.dtb` e os módulos. O estado anterior do projeto registrou build concluído com sucesso.
 - **Hardware:** **não testado**. Compilar não significa que os dispositivos inicializam ou funcionam no aparelho.
 - **Drivers vendor portados:** impressão digital Goodix GW36T1, vibrador DC (`dc_vibrator`/`sec_vibrator`) e modem CPIF (`s318ap`/shmem). Nenhum foi validado em hardware.
 - **Validação desta revisão:** as portagens foram verificadas apenas por compilação (`W=1` onde aplicável) e pela checagem do DTB decompilado; isto não substitui teste no aparelho.
@@ -39,10 +39,10 @@ Os símbolos `*_A127F` comentados em `exynos850_a12s_defconfig` são **checklist
 
 Os componentes pendentes e os ports ficam isolados em:
 
-- `arch/arm64/boot/dts/exynos/exynos850-a127f-pending.dtsi`
+- `arch/arm64/boot/dts/exynos/exynos850-a12s-pending.dtsi`
 - `arch/arm64/configs/exynos850_a12s_defconfig`
 
-O DTSI é incluído por `exynos850-a127f.dts`. Os nodes **ainda desativados** (`wifi-bluetooth-pending`, `sensors-pending`, `camera-main-pending`, `modem-pending`, `cp_shmem`) permanecem com `status = "disabled"` e os campos comentados são apenas checklist — **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados. Os nodes do vibrador (`samsung,dc_vibrator`) e do fingerprint (`goodix@0`) já estão com `status = "okay"` após a validação cruzada descrita abaixo.
+O DTSI é incluído por `exynos850-a12s.dts`. Os nodes **ainda desativados** (`wifi-bluetooth-pending`, `sensors-pending`, `camera-main-pending`, `modem-pending`, `cp_shmem`) permanecem com `status = "disabled"` e os campos comentados são apenas checklist — **não são propriedades válidas de um device tree final** e não devem ser descomentados com valores estimados. Os nodes do vibrador (`samsung,dc_vibrator`) e do fingerprint (`goodix@0`) já estão com `status = "okay"` após a validação cruzada descrita abaixo.
 
 ### Auditoria de 2026-11-30 — Linux 6.12.119
 
@@ -269,7 +269,9 @@ CLANG_DIR=/caminho/para/clang ./build_kernel.sh
 Saídas esperadas:
 
 - `arch/arm64/boot/Image.gz`
-- `arch/arm64/boot/dts/exynos/exynos850-a127f.dtb`
+- `arch/arm64/boot/dts/exynos/exynos850-a12s.dtb`
+- `arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo` (DTBO original A12s)
+- `arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo` (DTBO original A12s)
 - `out/a12s/a12s-modules.tar.gz`
 - `out/a12s/RiggsDosson-A12s-AnyKernel3.zip` (requer `zip`)
 - `out/a12s/RiggsDosson-A12s-AnyKernel3.tar.gz` (requer `zip`)
@@ -285,7 +287,7 @@ tools/pack_anykernel.sh --out out/a12s
 Para validar apenas o device tree após mudanças nos placeholders:
 
 ```bash
-make ARCH=arm64 LLVM=1 exynos/exynos850-a127f.dtb
+make ARCH=arm64 LLVM=1 exynos/exynos850-a12s.dtb
 ```
 
 Isso valida a estrutura do DTS, **não** a segurança elétrica nem a funcionalidade.

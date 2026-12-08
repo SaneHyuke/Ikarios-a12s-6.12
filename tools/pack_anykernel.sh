@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # Creates an AnyKernel3 flashable package (zip and tar.gz) for A12s (SM-A127F).
 #
 # Usage:
-#   tools/pack_anykernel.sh [--kernel arch/arm64/boot/Image.gz] [--dtb arch/arm64/boot/dts/exynos/exynos850-a127f.dtb] [--out out/a12s]
+#   tools/pack_anykernel.sh [--kernel arch/arm64/boot/Image.gz] [--dtb arch/arm64/boot/dts/exynos/exynos850-a12s.dtb] [--out out/a12s]
 
 OUT_DIR="out/a12s"
 KERNEL_IMAGE=""
@@ -16,7 +16,7 @@ while (($# > 0)); do
     --dtb) DTB_IMAGE="$2"; shift 2 ;;
     --out) OUT_DIR="$2"; shift 2 ;;
     -h|--help)
-      echo "Uso: tools/pack_anykernel.sh [--kernel arch/arm64/boot/Image.gz] [--dtb arch/arm64/boot/dts/exynos/exynos850-a127f.dtb] [--out out/a12s]"
+      echo "Uso: tools/pack_anykernel.sh [--kernel arch/arm64/boot/Image.gz] [--dtb arch/arm64/boot/dts/exynos/exynos850-a12s.dtb] [--out out/a12s]"
       exit 0
       ;;
     *) echo "Argumento desconhecido: $1" >&2; exit 2 ;;
@@ -30,7 +30,7 @@ if [[ -z "$KERNEL_IMAGE" ]]; then
   KERNEL_IMAGE="$ROOT_DIR/arch/arm64/boot/Image.gz"
 fi
 if [[ -z "$DTB_IMAGE" ]]; then
-  DTB_IMAGE="$ROOT_DIR/arch/arm64/boot/dts/exynos/exynos850-a127f.dtb"
+  DTB_IMAGE="$ROOT_DIR/arch/arm64/boot/dts/exynos/exynos850-a12s.dtb"
 fi
 
 if [[ ! -d "$AK_DIR" ]]; then
