@@ -8,6 +8,7 @@ cd "$ROOT"
 export ARCH=arm64
 export LLVM=1
 export LLVM_IAS=1
+export DTC_FLAGS="-@"
 export KBUILD_BUILD_USER="IKARIOS"
 export KBUILD_BUILD_HOST="github-actions"
 
@@ -89,8 +90,8 @@ MAKE_FLAGS=(
 mkdir -p "$OUT_DIR"
 make "${MAKE_FLAGS[@]}" exynos850_a12s_defconfig
 make "${MAKE_FLAGS[@]}" -j"$JOBS" Image.gz exynos/exynos850-a12s.dtb modules
-# Build original A12s DTBOs (best-effort; do not fail the whole build if dtbo-only issues occur)
-make "${MAKE_FLAGS[@]}" -j"$JOBS" samsung/a12s/a12s_eur_open_w00_r00.dtbo samsung/a12s/a12s_eur_open_w00_r01.dtbo || echo "WARN: DTBO build failed (continuing)"
+# Build original A12s DTBOs
+make "${MAKE_FLAGS[@]}" -j"$JOBS" samsung/a12s/a12s_eur_open_w00_r00.dtbo samsung/a12s/a12s_eur_open_w00_r01.dtbo
 
 KERNELRELEASE="$(make "${MAKE_FLAGS[@]}" -s kernelrelease)"
 make "${MAKE_FLAGS[@]}" INSTALL_MOD_PATH="$MODULES_INSTALL_DIR" modules_install
