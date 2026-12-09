@@ -38,7 +38,6 @@ jobs:
         tar -xf /tmp/clang.tar.gz -C "$HOME/clang"
 
     - name: Build Kernel
-      if: github.event.inputs.UPDATE_TOOLCHAIN != 'true'
       run: |
         export PATH="$HOME/clang/bin:$PATH"
         export BUILD_DATE=$(date +%Y%m%d_%H%M%S_%3N)
@@ -59,7 +58,6 @@ jobs:
         cp arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo sources/dtbs/a12s_eur_open_w00_r01.dtbo
 
     - name: Cook Odin AP tar
-      if: github.event.inputs.UPDATE_TOOLCHAIN != 'true'
       run: |
         bash build_tar.sh
 
