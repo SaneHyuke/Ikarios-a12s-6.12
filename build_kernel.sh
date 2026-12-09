@@ -90,8 +90,12 @@ MAKE_FLAGS=(
 mkdir -p "$OUT_DIR"
 make "${MAKE_FLAGS[@]}" exynos850_a12s_defconfig
 make "${MAKE_FLAGS[@]}" -j"$JOBS" Image.gz exynos/exynos850-a12s.dtb modules
-# Build original A12s DTBOs
-make "${MAKE_FLAGS[@]}" -j"$JOBS" samsung/a12s/a12s_eur_open_w00_r00.dtbo samsung/a12s/a12s_eur_open_w00_r01.dtbo
+# Build original A12s DTBOs (kbuild target, fallback to dtc directly)
+if ! make "${MAKE_FLAGS[@]}" -j"$JOBS" samsung/a12s/a12s_eur_open_w00_r00.dtbo samsung/a12s/a12s_eur_open_w00_r01.dtbo 2>/dev/null; then
+    echo "WARN: kbuild DTBO target failed, falling back to dtc directly" >&2
+    dtc ${DTC_FLAGS} -I dts -O dtb -o arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtso
+    dtc ${DTC_FLAGS} -I dts -O dtb -o arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtso
+fi
 
 KERNELRELEASE="$(make "${MAKE_FLAGS[@]}" -s kernelrelease)"
 make "${MAKE_FLAGS[@]}" INSTALL_MOD_PATH="$MODULES_INSTALL_DIR" modules_install
