@@ -3,10 +3,11 @@ name: Build Kernel (IKARIOS-A12s Odin AP)
 on:
   workflow_dispatch:
     inputs:
-      UPDATE_TOOLCHAIN:
-        description: 'Update toolchain cache'
-        default: false
-        type: boolean
+      CLANG_DIR:
+        description: 'Caminho do clang (opcional, ex: $HOME/clang)'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   build:
@@ -20,26 +21,18 @@ jobs:
       with:
         fetch-depth: 1
 
-    - name: Cache Toolchain
-      id: cache-toolchain
-      uses: actions/cache@v5
-      with:
-        path: ~/clang
-        key: aosp-clang-14
-
     - name: Prepare Dependencies
-      run: sudo apt update -y; sudo apt install lz4 bc bison flex cpio rsync python-is-python3 -y
+      run: sudo apt update -y; sudo apt install lz4 bc bison flex cpio rsync python-is-python3 zip tar gzip -y
 
-    - name: Fetch Toolchains
-      if: ${{ steps.cache-toolchain.outputs.cache-hit != 'true' || github.event.inputs.UPDATE_TOOLCHAIN == 'true' }}
+    - name: Show clang version
       run: |
-        mkdir -p "$HOME/clang"
-        wget -q https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-14.0.0_r40/clang-r450784e.tar.gz -O /tmp/clang.tar.gz
-        tar -xf /tmp/clang.tar.gz -C "$HOME/clang"
+        clang --version || true
+        ld.lld --version || true
 
     - name: Build Kernel
+      env:
+        CLANG_DIR: ${{ inputs.CLANG_DIR }}
       run: |
-        export PATH="$HOME/clang/bin:$PATH"
         export BUILD_DATE=$(date +%Y%m%d_%H%M%S_%3N)
         export GITHEAD=$(git rev-parse --short HEAD)
 
@@ -54,6 +47,7 @@ jobs:
         mkdir -p sources/kernel sources/dtbs
         cp arch/arm64/boot/Image.gz sources/kernel/Image.gz
         cp arch/arm64/boot/dts/exynos/exynos850-a12s.dtb sources/dtbs/exynos850-a12s.dtb
+        # Copy DTBO files (built by build_kernel.sh)
         cp arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo sources/dtbs/a12s_eur_open_w00_r00.dtbo
         cp arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo sources/dtbs/a12s_eur_open_w00_r01.dtbo
 
