@@ -21,22 +21,50 @@ jobs:
       with:
         fetch-depth: 1
 
+    - name: Free disk space
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+        sudo apt-get clean
+        df -h /
+
     - name: Prepare Dependencies
       run: sudo apt update -y; sudo apt install lz4 bc bison flex cpio rsync python-is-python3 zip tar gzip -y
 
+    - name: Fetch toolchain (clang-r614150)
+      if: ${{ inputs.CLANG_DIR == '' }}
+      continue-on-error: true
+      run: |
+        git clone --depth=1 https://github.com/SaneHyuke/toolchains.git "$HOME/toolchains" || true
+        if [ -x "$HOME/toolchains/fetch-clang.sh" ]; then
+          CLANG_VERSION=clang-r614150 "$HOME/toolchains/fetch-clang.sh" clang-r614150 || true
+        fi
+        if [ -x "$HOME/toolchains/clang/host/linux-x86/clang-r614150/bin/clang" ]; then
+          echo "CLANG_DIR=$HOME/toolchains/clang/host/linux-x86/clang-r614150" >> "$GITHUB_ENV"
+        fi
+
     - name: Show clang version
       run: |
-        clang --version || true
-        ld.lld --version || true
+        if [ -n "${{ inputs.CLANG_DIR }}" ]; then
+          "${{ inputs.CLANG_DIR }}/bin/clang" --version || true
+        elif [ -n "${CLANG_DIR:-}" ]; then
+          "$CLANG_DIR/bin/clang" --version || true
+        else
+          clang --version || true
+          ld.lld --version || true
+        fi
 
     - name: Build Kernel
       env:
-        CLANG_DIR: ${{ inputs.CLANG_DIR }}
+        CLANG_DIR_INPUT: ${{ inputs.CLANG_DIR }}
       run: |
+        set -o pipefail
+        if [ -n "$CLANG_DIR_INPUT" ]; then
+          export CLANG_DIR="$CLANG_DIR_INPUT"
+        fi
         export BUILD_DATE=$(date +%Y%m%d_%H%M%S_%3N)
         export GITHEAD=$(git rev-parse --short HEAD)
 
-        bash build_kernel.sh
+        bash build_kernel.sh 2>&1 | tee build.log
 
         if [ ! -f arch/arm64/boot/Image.gz ]; then
           echo "No Image.gz found, bail."
@@ -47,9 +75,16 @@ jobs:
         mkdir -p sources/kernel sources/dtbs
         cp arch/arm64/boot/Image.gz sources/kernel/Image.gz
         cp arch/arm64/boot/dts/exynos/exynos850-a12s.dtb sources/dtbs/exynos850-a12s.dtb
-        # Copy DTBO files (built by build_kernel.sh)
         cp arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r00.dtbo sources/dtbs/a12s_eur_open_w00_r00.dtbo
         cp arch/arm64/boot/dts/samsung/a12s/a12s_eur_open_w00_r01.dtbo sources/dtbs/a12s_eur_open_w00_r01.dtbo
+
+    - name: Upload build log
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-log-${{ github.sha }}-${{ github.run_attempt }}
+        path: build.log
+        if-no-files-found: ignore
 
     - name: Cook Odin AP tar
       run: |
