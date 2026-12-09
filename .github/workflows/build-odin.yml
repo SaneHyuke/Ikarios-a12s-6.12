@@ -28,7 +28,7 @@ jobs:
         df -h /
 
     - name: Prepare Dependencies
-      run: sudo apt update -y; sudo apt install lz4 bc bison flex cpio rsync python-is-python3 zip tar gzip -y
+      run: sudo apt update -y; sudo apt install lz4 bc bison flex cpio rsync python-is-python3 zip tar gzip device-tree-compiler -y
 
     - name: Fetch toolchain (clang-r614150)
       if: ${{ inputs.CLANG_DIR == '' }}
