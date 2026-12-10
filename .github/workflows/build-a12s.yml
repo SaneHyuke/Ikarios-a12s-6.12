@@ -47,21 +47,26 @@ jobs:
             bc bison flex build-essential libssl-dev libelf-dev \
             clang lld llvm \
             python3 dwarves rsync \
-            zip tar gzip cpio
+            zip tar gzip cpio zstd curl
 
       - name: Prepare toolchains (AOSP clang)
         env:
           TOOLCHAINS_DIR: ${{ github.workspace }}/../toolchains
           CLANG_VERSION: clang-r614150
         run: |
-          mkdir -p "$TOOLCHAINS_DIR"
-          if [ ! -x "$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION/bin/clang" ]; then
-            git clone --depth=1 https://github.com/SaneHyuke/toolchains.git "$TOOLCHAINS_DIR"
+          # O repo SaneHyuke/toolchains só versiona o fetch-clang.sh;
+          # os binários (~3,8 GB) são asset de Release e precisam ser baixados.
+          if [ ! -d "$TOOLCHAINS_DIR/.git" ]; then
+            git clone --depth=1 https://github.com/SaneHyuke/toolchains.git "$TOOLCHAINS_DIR" || true
           fi
-          if [ ! -x "$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION/bin/clang" ]; then
-            echo "AOSP clang not found, falling back to system clang"
-          else
+          if [ -x "$TOOLCHAINS_DIR/fetch-clang.sh" ]; then
+            "$TOOLCHAINS_DIR/fetch-clang.sh" "$CLANG_VERSION" || true
+          fi
+          if [ -x "$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION/bin/clang" ]; then
             echo "CLANG_DIR=$TOOLCHAINS_DIR/clang/host/linux-x86/$CLANG_VERSION" >> "$GITHUB_ENV"
+            echo "AOSP clang $CLANG_VERSION pronta em $TOOLCHAINS_DIR"
+          else
+            echo "AOSP clang não obtida; o build vai usar o clang do sistema (PATH)"
           fi
 
       - name: Build kernel

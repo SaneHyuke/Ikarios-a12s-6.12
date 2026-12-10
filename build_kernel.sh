@@ -17,15 +17,21 @@ TOOLCHAINS_DIR="${TOOLCHAINS_DIR:-$ROOT/../toolchains}"
 CLANG_VERSION="${CLANG_VERSION:-clang-r614150}"
 
 # Resolve clang toolchain directory.
+# Prints the toolchain dir, or an empty string when clang/ld.lld from PATH
+# must be used. Exit status: 0 = usable toolchain found, 1 = nothing found.
 # Order:
 # 1) CLANG_DIR env var (set by user/CI)
 # 2) $TOOLCHAINS_DIR/clang/host/linux-x86/<version> (AOSP prebuilt layout)
-# 3) $TOOLCHAINS_DIR/clang-<version>/bin/clang (flat AOSP tarball layout)
-# 4) clang/ld.lld on PATH (system or previously downloaded toolchain)
+# 3) $TOOLCHAINS_DIR/clang-* (flat AOSP tarball layout)
+# 4) $HOME/clang
+# 5) clang/ld.lld on PATH (system clang)
 resolve_clang_dir() {
-    if [ -n "${CLANG_DIR:-}" ] && [ -x "${CLANG_DIR}/bin/clang" ]; then
-        echo "$CLANG_DIR"
-        return 0
+    if [ -n "${CLANG_DIR:-}" ]; then
+        if [ -x "${CLANG_DIR}/bin/clang" ]; then
+            echo "$CLANG_DIR"
+            return 0
+        fi
+        echo "WARN: CLANG_DIR=$CLANG_DIR does not contain bin/clang; ignoring it." >&2
     fi
 
     local candidates=(
@@ -44,7 +50,7 @@ resolve_clang_dir() {
         done
     done
 
-    # clang on PATH without a specific dir
+    # No dedicated dir: use clang/ld.lld from PATH (empty output = system toolchain)
     if command -v clang >/dev/null 2>&1 && command -v ld.lld >/dev/null 2>&1; then
         echo ""
         return 0
@@ -53,22 +59,25 @@ resolve_clang_dir() {
     return 1
 }
 
-CLANG_DIR="$(resolve_clang_dir || true)"
-
-if [ -z "$CLANG_DIR" ]; then
+if CLANG_DIR="$(resolve_clang_dir)"; then
+    if [ -n "$CLANG_DIR" ]; then
+        export PATH="$CLANG_DIR/bin:$PATH"
+        echo "Using toolchain: $CLANG_DIR"
+    else
+        echo "Using system/PATH LLVM toolchain: $(command -v clang)"
+    fi
+else
     echo "ERROR: clang toolchain not found" >&2
     echo "Opções:" >&2
     echo "  1) Defina CLANG_DIR=/caminho/para/clang (deve conter bin/clang)" >&2
-    echo "  2) Clone https://github.com/SaneHyuke/toolchains.git em $TOOLCHAINS_DIR" >&2
+    echo "  2) Clone https://github.com/SaneHyuke/toolchains.git em $TOOLCHAINS_DIR e rode $TOOLCHAINS_DIR/fetch-clang.sh" >&2
     echo "  3) Instale clang/lld/llvm no sistema (clang e ld.lld no PATH)" >&2
     exit 1
 fi
 
-if [ -n "$CLANG_DIR" ]; then
-    export PATH="$CLANG_DIR/bin:$PATH"
-    echo "Using toolchain: $CLANG_DIR"
-else
-    echo "Using system/PATH LLVM toolchain: $(command -v clang)"
+CLANG_MAJOR="$(clang --version 2>/dev/null | sed -n 's/.*version \([0-9][0-9]*\).*/\1/p' | head -n1)"
+if [ -n "$CLANG_MAJOR" ] && [ "$CLANG_MAJOR" -lt 17 ] 2>/dev/null; then
+    echo "WARN: clang major $CLANG_MAJOR < 17; kernel 6.12 is known to fail with clang 14. Consider CLANG_DIR with a newer clang." >&2
 fi
 
 for tool in clang ld.lld llvm-ar llvm-nm make depmod tar gzip; do
