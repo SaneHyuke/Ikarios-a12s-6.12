@@ -150,6 +150,14 @@ config ACPM_DVFS
 	help
 	  Support ACPM DVFS for Exynos SoC.
 
+config EXYNOS_PD_EL3
+	tristate "Exynos PD Save/Restore"
+	default y
+	help
+	  Support Exynos Power Domain Save/Restore via EL3 monitor SMC
+	  (exynos_pd_tz_save()/exynos_pd_tz_restore()). Used by cal-if
+	  pmucal_local power-domain sequencing.
+
 config ECT
 	tristate "Enable Exynos Characteristic Table File"
 	default n

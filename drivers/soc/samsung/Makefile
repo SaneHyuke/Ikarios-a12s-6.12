@@ -8,6 +8,7 @@ obj-$(CONFIG_EXYNOS_USI)	+= exynos-usi.o
 
 obj-$(CONFIG_EXYNOS_PMU)	+= exynos-pmu.o
 obj-$(CONFIG_EXYNOS_PD)	+= exynos-pd.o
+obj-$(CONFIG_EXYNOS_PD_EL3)	+= exynos-el3_mon.o
 obj-$(CONFIG_EXYNOS_ACPM)	+= exynos_acpm.o
 exynos_acpm-y := acpm/acpm_ipc.o acpm/acpm_mfd.o
 exynos_acpm-$(CONFIG_EXYNOS_ACPM_DVFS) += acpm/acpm_dvfs.o
