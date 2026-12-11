@@ -109,4 +109,51 @@ config SAMSUNG_PM_CHECK_CHUNKSIZE
 config EXYNOS_REGULATOR_COUPLER
 	bool "Exynos SoC Regulator Coupler" if COMPILE_TEST
 	depends on ARCH_EXYNOS || COMPILE_TEST
+
+config CAL_IF
+	tristate "Exynos Chip Abstraction Layer Interface"
+	help
+	  Support CMU CAL for Exynos SoC.
+
+config CMUCAL
+	tristate "Exynos CMU Chip Abstraction Layer"
+	depends on CAL_IF
+	default y
+	help
+	  Support CMUCAL for Exynos SoC.
+
+config CMUCAL_DEBUG
+	tristate "CMUCAL Debug Interface"
+	depends on CMUCAL
+
+config CMUCAL_QCH_IGNORE_SUPPORT
+	tristate "CMUCAL QCH IGNORE Support"
+	depends on CMUCAL
+
+config PMUCAL
+	bool "Exynos PMU Chip Abstraction Layer"
+	depends on CAL_IF
+	default y
+	help
+	  Support PMUCAL for Exynos SoC.
+
+config SHUB_PMUCAL
+	tristate "Exynos PMU(for SHUB) Chip Abstraction Layer"
+	depends on CAL_IF
+	help
+	  Support SHUB_PMUCAL for Exynos SoC.
+
+config ACPM_DVFS
+	tristate "Exynos ACPM DVFS manager"
+	depends on CAL_IF && CMUCAL
+	default n
+	help
+	  Support ACPM DVFS for Exynos SoC.
+
+config ECT
+	tristate "Enable Exynos Characteristic Table File"
+	default n
+	help
+	  Support ECT for Exynos SoC.
+
 endif

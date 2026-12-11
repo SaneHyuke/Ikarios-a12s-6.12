@@ -89,6 +89,7 @@ obj-$(CONFIG_SPI)		+= spi/
 obj-$(CONFIG_SENSORS_GW3X)	+= fingerprint/
 obj-y				+= vibrator/dc/
 obj-y				+= vibrator/common/
+obj-y				+= sensors/
 obj-$(CONFIG_SPMI)		+= spmi/
 obj-$(CONFIG_HSI)		+= hsi/
 obj-$(CONFIG_SLIMBUS)		+= slimbus/

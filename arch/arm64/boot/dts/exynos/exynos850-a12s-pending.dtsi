@@ -51,16 +51,22 @@
 	};
 
 	/*
-	 * Sensores — confirmados no DTS board do kernel exynos850-5.10
-	 * (a12s_eur_open_w00_r00.dts) e no defconfig real do A12s:
-	 *   a96t3x6@20 / a96t3x6_sub@21 em i2c-gpio@17 (cell-index 0x11),
-	 *     DVDD VDD_GRIP_3P3, fw abov/a96t356_a12_main.bin / _sub.bin e
-	 *     firmup_cmd 0x3b — grip/SAR (SENSORS_A96T3X6[_SUB]);
+	 * Sensores — drivers portados para o 6.12 em drivers/sensors/
+	 * (a96t3x6, a96t3x6_sub, sx9360, sx9360_sub) com sensor_core.
+	 * r00: a96t3x6@20 / a96t3x6_sub@21 em i2c-gpio@17 (cell-index 0x11),
+	 *     DVDD VDD_GRIP_3P3 (LDO27), fw abov/a96t356_a12_main.bin /
+	 *     _sub.bin, firmup_cmd 0x3b, IRQs gpa0-1 / gpa4-1;
 	 *   sx9364 — SAR (SENSORS_SX9364[_SUB]);
 	 *   LIS2DLC12 — acelerômetro via sensorhub (shub_nacho_a12s.bin,
 	 *     acc-lis2dlc12-position = 0x0c), supply VDD_SENSOR_1P8.
-	 * Barramentos distintos: A96T3X6 em i2c-gpio; os demais via sensorhub.
-	 * Falta no 6.12: drivers, nós dos barramentos e o sensorhub.
+	 * r01: sx9360@28 em i2c_4 (gpp1-2/3 func 2, IRQ gpa1-6) e
+	 *     sx9360_sub@28 em i2c_5 (gpa3-5/6 func 3, IRQ gpa0-1).
+	 * Os nós já constam nos overlays DTBO stock (r00.dtso/r01.dtso)
+	 * com os mesmos compatibles; os drivers fazem bind quando o
+	 * overlay da revisão correta é aplicado. A96T3X6 (r00) e SX9360
+	 * (r01) dividem os pinos gpp1-2/3 — nunca ativar os dois conjuntos
+	 * no mesmo DTB. O acelerômetro LIS2DLC12 depende do sensorhub
+	 * vendor, ainda não portado.
 	 */
 	sensors-pending {
 		status = "disabled";

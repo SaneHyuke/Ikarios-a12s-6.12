@@ -50,6 +50,16 @@
 			no-map;
 			status = "disabled";
 		};
+
+		/*
+		 * ECT binary placed by the stock bootloader at 0x90000000
+		 * (ect_binary in s5e3830.dts of the exynos850-5.10 reference).
+		 */
+		ect_binary: ect-binary {
+			compatible = "exynos,ect_rmem";
+			reg = <0x0 0x90000000 0x4b000>;
+			no-map;
+		};
 	};
 
 	arm-pmu {
@@ -306,6 +316,23 @@
 			acpm-ipc-channel = <0x05>;
 			fvmap-offset = <0xa000>;
 			status = "okay";
+		};
+
+		/*
+		 * cal_if/ECT ported from s5e3830.dts (exynos850-5.10
+		 * reference, same SoC). cal_if reg matches cmu_top
+		 * (clock-controller@120e0000) in this dtsi; channel 0 is
+		 * the cal-if DVFS request channel used by cal-if/acpm_dvfs.c.
+		 */
+		cal_if: cal-if {
+			compatible = "samsung,exynos_cal_if";
+			reg = <0x120e0000 0x8000>;
+			acpm-ipc-channel = <0x00>;
+		};
+
+		exynos_ect: exynos-ect {
+			compatible = "samsung,exynos-ect";
+			memory-region = <&ect_binary>;
 		};
 
 		acpm_mfd_bus: acpm_mfd_bus {
