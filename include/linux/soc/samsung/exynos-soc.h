@@ -67,6 +67,15 @@ struct exynos_chipid_info {
 	u64 memsize;
 	struct exynos_chipid_variant *drv_data;
 	struct platform_device *pdev;
+	u8 additional_info;
+	char gub_info;
+	u8 l_info;
+	u8 m_info;
+	u8 b_info;
+	u8 md_info;
+	u8 i_info;
+	u8 g_info;
+	u8 mt_info;
 };
 
 extern struct exynos_chipid_info exynos_soc_info;
