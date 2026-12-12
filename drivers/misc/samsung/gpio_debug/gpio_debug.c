@@ -377,7 +377,7 @@ static int gpio_debug_probe(struct platform_device *pdev)
 	return 0;
 }
 
-static int gpio_debug_remove(struct platform_device *pdev)
+static void gpio_debug_remove(struct platform_device *pdev)
 {
 	struct device          *dev = &pdev->dev;
 	struct gpio_debug_data *data = &debug_data;
@@ -402,8 +402,6 @@ static int gpio_debug_remove(struct platform_device *pdev)
 	data->events = NULL;
 	data->event_count = 0;
 	mutex_unlock(&debug_lock);
-
-	return 0;
 }
 
 static const struct of_device_id gpio_debug_match[] = {
