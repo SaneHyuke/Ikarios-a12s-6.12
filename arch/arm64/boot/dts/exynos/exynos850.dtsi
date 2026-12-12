@@ -342,6 +342,42 @@
 			status = "okay";
 		};
 
+		/*
+		 * Sensorhub (CM55) — ported from s5e3830.dts in the
+		 * exynos850-5.10 reference. The contexthub_0 label is
+		 * required: the stock DTBO overlays (r00 fragment@18/@19,
+		 * r01 fragment@24/@25) target this node via __fixups__ and
+		 * add sensor-vdd-regulator/os-type/acc-* per board rev.
+		 * Clock: vendor DOUT_CLK_CHUB_BUS (id 114 = CLK_CHUB_BASE
+		 * 100 + 14) is CLK_DOUT_CLKCMU_CHUB_BUS in the upstream
+		 * exynos850 dt-bindings. The SHUB firmware file
+		 * (os.checked.bin / sensorhub/shub_nacho_a12s.bin) is not
+		 * in this tree and must be extracted from the stock
+		 * SM-A127F image into /lib/firmware; without it the
+		 * driver probe fails cleanly at request_firmware().
+		 */
+		contexthub_0: contexthub {
+			compatible = "samsung,exynos-nanohub";
+			interrupts = <GIC_SPI 50 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 73 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&cmu_top CLK_DOUT_CLKCMU_CHUB_BUS>;
+			clock-names = "chub_bus";
+			reg = <0x11a00000 0x200>,
+			      <0x10e00000 0x40000>,
+			      <0x10cf0000 0x100>,
+			      <0x11862d00 0x10>,
+			      <0x10d20000 0x10>,
+			      <0x11800800 0x10>,
+			      <0x11bd0040 0x10>;
+			reg-names = "mailbox", "sram", "dumpgpr", "chub_reset",
+				    "chub_baaw", "cmu_chub_qch", "vdd_sensor_en";
+			baaw,names = "chub_baaw";
+			baaw,sizes = <0x01>;
+			baaw,values = <0x00 0x40300 0x40900 0x11900 0x80000003>;
+			smc-required = "true";
+			chub-dfs-gov = "disabled";
+		};
+
 		watchdog_cl0: watchdog@10050000 {
 			compatible = "samsung,exynos850-wdt";
 			reg = <0x10050000 0x100>;

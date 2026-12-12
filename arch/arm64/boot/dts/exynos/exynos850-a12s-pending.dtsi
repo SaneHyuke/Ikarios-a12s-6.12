@@ -65,8 +65,11 @@
 	 * com os mesmos compatibles; os drivers fazem bind quando o
 	 * overlay da revisão correta é aplicado. A96T3X6 (r00) e SX9360
 	 * (r01) dividem os pinos gpp1-2/3 — nunca ativar os dois conjuntos
-	 * no mesmo DTB. O acelerômetro LIS2DLC12 depende do sensorhub
-	 * vendor, ainda não portado.
+	 * no mesmo DTB. O acelerômetro LIS2DLC12 depende do sensorhub:
+	 * o nó contexthub_0 já está na exynos850.dtsi e os overlays
+	 * r00/r01 adicionam sensor-vdd-regulator/os-type/acc-*;
+	 * falta apenas o arquivo de firmware SHUB no /lib/firmware
+	 * (ver README, seção do nanohub).
 	 */
 	sensors-pending {
 		status = "disabled";

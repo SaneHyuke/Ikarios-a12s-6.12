@@ -30,7 +30,7 @@ Port do kernel Linux 6.12.x para o Samsung Galaxy A12s (SM-A127F), SoC Exynos 85
 | Impressão digital | `CONFIG_SENSORS_GW3X=m` (`drivers/fingerprint`) | `goodix@0` em `&spi_1` | Driver portado; node `okay`; hardware não testado | Validar SPI, IRQ, reset e HAL |
 | Modem | `drivers/soc/samsung/cpif`; `CONFIG_EXYNOS_MODEM_IF`, `CONFIG_SEC_MODEM_S5000AP`, `CONFIG_LINK_DEVICE_SHMEM` | `modem-pending` (`samsung,exynos-cp`) e `cp_shmem` | Driver portado; nodes `disabled` | Tabelas IPC, firmware CP e habilitar nodes |
 | Wi-Fi/Bluetooth | SCSC vendor (não portado) | `wifi-bluetooth-pending` | Identificado (SCSC integrado ao SoC); desativado | Portar SCSC_CORE/WLAN/BT, nó `scsc_wifibt` e firmware |
-| Sensores | A96T3X6/SX9364 portados; LIS2DLC12 pendente (sensorhub) | overlays DTBO stock r00/r01 | Drivers compilam; hardware não testado | Validar grip/SAR no aparelho; nó DT CHUB + firmware SHUB p/ acelerômetro (driver compila) |
+| Sensores | A96T3X6/SX9364 portados; LIS2DLC12 pendente (sensorhub) | overlays DTBO stock r00/r01 | Drivers compilam; hardware não testado | Validar grip/SAR no aparelho; firmware SHUB no /lib/firmware (da imagem stock) p/ acelerômetro; nó DT já na dtsi |
 | Câmera | GM2/SR846/GC02M1/GC5035 (framework fimc-is, não portado) | `camera-main-pending` | Identificado; desativado | Portar fimc-is/CIS e endpoints CSI |
 
 Os símbolos `*_A127F` comentados em `exynos850_a12s_defconfig` são **checklists**, não símbolos Kconfig existentes. Não os trate como opções até que um driver e um Kconfig reais sejam adicionados.
@@ -159,7 +159,7 @@ A base para o sensorhub foi portada e compila (build completo validado pelo work
 - `cal-if/acpm_dvfs.c`: `acpm_ipc_send_data_lazy()` → `acpm_ipc_send_data()` (API do 6.12); removido o platform driver vendor `samsung,exynos-acpm-dvfs` (notificações MIF/PM QoS), porque no 6.12 esse nó pertence ao driver upstream `drivers/soc/samsung/acpm/acpm_dvfs.c` e `acpm_ipc_request_channel()` não aceita RX callbacks (`-EOPNOTSUPP`); `pr_auto()` (sec_debug) → `pr_info()`/`pr_err()`. Em `pmucal_local.c`, o hook `secdbg_exin_set_epd()` foi removido (subsistema `sec_debug` não portado); o erro continua logado via `pr_err()`/`dump_stack()`.
 - DTS (`exynos850.dtsi`, valores de `s5e3830.dts` da referência 5.10): nó `cal_if` (`samsung,exynos_cal_if`, reg `0x120e0000 0x8000` = cmu_top, `acpm-ipc-channel = <0x00>`), nó `exynos-ect` e `ect_binary` em `reserved-memory` (`0x90000000`, `0x4b000`).
 
-Pendente no sensorhub: nó DT `samsung,exynos-nanohub` + firmware SHUB (`shub_nacho_a12s.bin`) + validação em hardware — sem isso, `CONFIG_SENSOR_DRV` compila mas não faz probe. Nada disto foi testado em hardware.
+Nó DT do sensorhub adicionado à `exynos850.dtsi` (`contexthub_0: contexthub`, valores de `s5e3830.dts` da referência 5.10; o label é exigido pelos `__fixups__` dos DTBOs stock r00/r01, que adicionam `sensor-vdd-regulator`, `os-type` e `acc-*` por revisão de placa; clock vendor `DOUT_CLK_CHUB_BUS` id 114 mapeado para `CLK_DOUT_CLKCMU_CHUB_BUS` nos dt-bindings upstream). **Bloqueio restante, externo a esta árvore:** o arquivo de firmware pedido via `request_firmware()` (`os.checked.bin`; os overlays stock indicam `sensorhub/shub_nacho_a12s.bin`) não está em nenhuma árvore de referência local — precisa ser extraído da imagem stock do SM-A127F (ramdisk/vendor) e colocado em `/lib/firmware/`. Sem ele, o download do SHUB falha de forma limpa no probe. Nada disto foi testado em hardware.
 
 A ordem recomendada é validar o fingerprint e o vibrador isoladamente antes de enfrentar SCSC, CPIF e a pilha de câmera. Cada etapa exige fonte independente de pinagem, binding documentada e teste de compilação antes de qualquer ativação.
 
@@ -190,7 +190,7 @@ Onde buscar (mantido para confirmação):
 
 **Grip/SAR resolvido em driver:** A96T3X6 (`SENSORS_A96T3X6[_SUB]`, placa r00) e SX9364 (`SENSORS_SX9364[_SUB]`, placa r01) foram portados para `drivers/sensors/` e compilam. Os nós estão nos overlays DTBO stock com os mesmos compatibles; resta validação em hardware. Detalhes na seção "Port dos sensores de grip/SAR".
 
-Pendente: LIS2DLC12 (acelerômetro via sensorhub, `shub_nacho_a12s.bin`, `acc-lis2dlc12-position = 0x0c`, supply `VDD_SENSOR_1P8`). O core do sensorhub (`drivers/staging/nanohub/`, CHUB) e o driver HAL (`main.c`/`comms.c`, `CONFIG_SENSOR_DRV=y`) foram portados e compilam, mas ainda faltam o nó DT `samsung,exynos-nanohub`, o firmware do SHUB e a validação em hardware; o driver `drivers/iio/accel/st_lis2dlc` upstream existe, mas o caminho do A12s passa pelo firmware do hub, não por I2C direto. Detalhes na seção "Port nanohub + cal-if/ECT".
+Pendente: LIS2DLC12 (acelerômetro via sensorhub, `shub_nacho_a12s.bin`, `acc-lis2dlc12-position = 0x0c`, supply `VDD_SENSOR_1P8`). O core do sensorhub (`drivers/staging/nanohub/`, CHUB) e o driver HAL (`main.c`/`comms.c`, `CONFIG_SENSOR_DRV=y`) foram portados e compilam, mas o nó DT `contexthub_0` já está na `exynos850.dtsi`; faltam o arquivo de firmware do SHUB no `/lib/firmware` (extraído da imagem stock) e a validação em hardware; o driver `drivers/iio/accel/st_lis2dlc` upstream existe, mas o caminho do A12s passa pelo firmware do hub, não por I2C direto. Detalhes na seção "Port nanohub + cal-if/ECT".
 
 Buscar (por sensor):
 
