@@ -4,6 +4,7 @@
  *
  ******************************************************************************/
 
+#include <linux/vmalloc.h>
 #include <scsc/scsc_mx.h>
 #include "scsc_logring_main.h"
 #include "scsc_logring_debugfs.h"

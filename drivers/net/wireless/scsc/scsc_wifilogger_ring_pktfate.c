@@ -8,6 +8,7 @@
 
 /* Uses */
 #include <linux/stdarg.h>
+#include <linux/vmalloc.h>
 #include "scsc_wifilogger_internal.h"
 
 static bool pktfate_monitor_started;

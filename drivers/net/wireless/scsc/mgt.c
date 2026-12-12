@@ -5,6 +5,7 @@
  *****************************************************************************/
 
 #include <linux/delay.h>
+#include <linux/vmalloc.h>
 #include <linux/firmware.h>
 #include <scsc/kic/slsi_kic_lib.h>
 #include <linux/fs.h>

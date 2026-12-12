@@ -4,6 +4,7 @@
  *
  *****************************************************************************/
 #include <linux/string.h>
+#include <linux/vmalloc.h>
 #include <linux/spinlock.h>
 #include "mbulk.h"
 #include "hip4_sampler.h"
