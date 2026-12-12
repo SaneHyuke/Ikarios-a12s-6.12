@@ -2482,7 +2482,7 @@ static int __init scsc_bt_module_init(void)
 		return ret;
 	}
 
-	common_service.class = class_create(THIS_MODULE, "scsc_char");
+	common_service.class = class_create("scsc_char");
 	if (IS_ERR(common_service.class)) {
 		ret = PTR_ERR(common_service.class);
 		goto error;
