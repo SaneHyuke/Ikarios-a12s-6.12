@@ -29,9 +29,9 @@ static void print_bitmaps(struct mifintrbit *intr)
 {
 	unsigned long dst1, dst2, dst3;
 
-	bitmap_copy_le(&dst1, intr->bitmap_tohost, MIFINTRBIT_NUM_INT);
-	bitmap_copy_le(&dst2, intr->bitmap_fromhost_r4, MIFINTRBIT_NUM_INT);
-	bitmap_copy_le(&dst3, intr->bitmap_fromhost_m4, MIFINTRBIT_NUM_INT);
+	bitmap_copy(&dst1, intr->bitmap_tohost, MIFINTRBIT_NUM_INT);
+	bitmap_copy(&dst2, intr->bitmap_fromhost_r4, MIFINTRBIT_NUM_INT);
+	bitmap_copy(&dst3, intr->bitmap_fromhost_m4, MIFINTRBIT_NUM_INT);
 }
 
 static void mifiintrman_isr(int irq, void *data)
