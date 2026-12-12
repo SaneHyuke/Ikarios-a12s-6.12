@@ -47,7 +47,7 @@ MODULE_PARM_DESC(auto_start, "Start service automatically: 0: disabled, 1: Enabl
 /* Delay after probe before starting mx140 when auto_start=2 */
 #define SCSC_MX_BOOT_DELAY_MS 30000
 
-static DEFINE_MUTEX(ss_lock);
+static DEFINE_MUTEX(client_test_lock);
 
 /* char device entry declarations */
 static dev_t        client_test_dev_t;
@@ -83,7 +83,7 @@ static void stop_close_services(void)
 {
 	int r;
 
-	mutex_lock(&ss_lock);
+	mutex_lock(&client_test_lock);
 
 	if (!test->started) {
 		pr_info("mx140: already stopped\n");
@@ -119,7 +119,7 @@ static void stop_close_services(void)
 	}
 	test->started = false;
 done:
-	mutex_unlock(&ss_lock);
+	mutex_unlock(&client_test_lock);
 }
 
 static bool open_start_services(struct scsc_mx *mx)
@@ -129,7 +129,7 @@ static bool open_start_services(struct scsc_mx *mx)
 	int                 r;
 	bool		    ok;
 
-	mutex_lock(&ss_lock);
+	mutex_lock(&client_test_lock);
 
 	if (test->started) {
 		pr_info("mx140: already started\n");
@@ -200,7 +200,7 @@ static bool open_start_services(struct scsc_mx *mx)
 	test->started = true;
 	ok = true;
 done:
-	mutex_unlock(&ss_lock);
+	mutex_unlock(&client_test_lock);
 	return ok;
 }
 
