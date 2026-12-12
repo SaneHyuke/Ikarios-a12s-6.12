@@ -12,6 +12,7 @@
 #include <linux/module.h>
 #include <linux/slab.h>
 #include <linux/atomic.h>
+#include <linux/kstrtox.h>
 #include <linux/version.h>
 #include <scsc/scsc_logring.h>
 #if IS_ENABLED(CONFIG_SCSC_LOG_COLLECTION)

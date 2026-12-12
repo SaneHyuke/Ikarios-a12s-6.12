@@ -8,6 +8,7 @@
 #include <linux/types.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
+#include <linux/kstrtox.h>
 #include <linux/fs.h>
 #include <linux/slab.h>
 #include <linux/list_sort.h>
