@@ -25,6 +25,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #include <scsc/scsc_mx.h>
 #include <scsc/scsc_mifram.h>

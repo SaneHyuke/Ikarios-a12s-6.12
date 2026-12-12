@@ -26,6 +26,7 @@
 #include <soc/samsung/exynos_pm_qos.h>
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #endif
 #include <scsc/scsc_mx.h>

@@ -18,14 +18,14 @@
 #define AID_MX  0444
 #endif
 
-#define MIF_PDE_DATA(inode) PDE_DATA(inode)
+#define MIF_pde_data(inode) pde_data(inode)
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
 #define MIF_PROCFS_SEQ_FILE_OPS(name)                                                      \
 	static int mifprocfs_ ## name ## _show(struct seq_file *m, void *v);              \
 	static int mifprocfs_ ## name ## _open(struct inode *inode, struct file *file)    \
 	{                                                                                   \
-		return single_open(file, mifprocfs_  ## name ## _show, MIF_PDE_DATA(inode)); \
+		return single_open(file, mifprocfs_  ## name ## _show, MIF_pde_data(inode)); \
 	}                                                                                   \
 	static const struct proc_ops mifprocfs_ ## name ## _fops = {               \
 		.proc_open = mifprocfs_ ## name ## _open,                                      \
@@ -66,7 +66,7 @@
 	static int mifprocfs_ ## name ## _show(struct seq_file *m, void *v);              \
 	static int mifprocfs_ ## name ## _open(struct inode *inode, struct file *file)    \
 	{                                                                                   \
-		return single_open(file, mifprocfs_  ## name ## _show, MIF_PDE_DATA(inode)); \
+		return single_open(file, mifprocfs_  ## name ## _show, MIF_pde_data(inode)); \
 	}                                                                                   \
 	static const struct file_operations mifprocfs_ ## name ## _fops = {               \
 		.open = mifprocfs_ ## name ## _open,                                      \

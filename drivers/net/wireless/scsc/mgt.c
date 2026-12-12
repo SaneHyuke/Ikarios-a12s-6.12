@@ -12,8 +12,10 @@
 #include <linux/soc/samsung/exynos-soc.h>
 #endif
 
-#ifdef CONFIG_SCSC_WLAN_ENHANCED_PKT_FILTER
 #include <linux/if_ether.h>
+#include <linux/if_arp.h>
+
+#ifdef CONFIG_SCSC_WLAN_ENHANCED_PKT_FILTER
 #include <linux/in.h>
 #endif
 

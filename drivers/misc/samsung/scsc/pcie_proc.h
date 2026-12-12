@@ -20,19 +20,19 @@
 #define AID_WIFI        0444
 #endif
 
-#define PCIE_PDE_DATA(inode) PDE_DATA(inode)
+#define PCIE_pde_data(inode) pde_data(inode)
 
 #define PCIE_PROCFS_SEQ_FILE_OPS(name)                                                      \
 	static int pcie_procfs_ ## name ## _show(struct seq_file *m, void *v);              \
 	static int pcie_procfs_ ## name ## _open(struct inode *inode, struct file *file)    \
 	{                                                                                   \
-		return single_open(file, pcie_procfs_  ## name ## _show, PCIE_PDE_DATA(inode)); \
+		return single_open(file, pcie_procfs_  ## name ## _show, PCIE_pde_data(inode)); \
 	}                                                                                   \
-	static const struct proc_ops pcie_procfs_ ## name ## _fops = {               \
-		.proc_open = pcie_procfs_ ## name ## _open,                                      \
-		.proc_read = seq_read,                                                           \
-		.proc_lseek = seq_lseek,                                                        \
-		.proc_release = single_release,                                                  \
+	static const struct file_operations pcie_procfs_ ## name ## _fops = {               \
+		.open = pcie_procfs_ ## name ## _open,                                      \
+		.read = seq_read,                                                           \
+		.llseek = seq_lseek,                                                        \
+		.release = single_release,                                                  \
 	}
 
 #define PCIE_PROCFS_SEQ_ADD_FILE(_sdev, name, parent, mode) \
@@ -48,11 +48,11 @@
 #define PCIE_PROCFS_RW_FILE_OPS(name)                                           \
 	static ssize_t pcie_procfs_ ## name ## _write(struct file *file, const char __user *user_buf, size_t count, loff_t *ppos); \
 	static ssize_t                      pcie_procfs_ ## name ## _read(struct file *file, char __user *user_buf, size_t count, loff_t *ppos); \
-	static const struct proc_ops pcie_procfs_ ## name ## _fops = { \
-		.proc_read = pcie_procfs_ ## name ## _read,                        \
-		.proc_write = pcie_procfs_ ## name ## _write,                      \
-		.proc_open = pcie_procfs_open_file_generic,                     \
-		.proc_lseek = seq_lseek                                 \
+	static const struct file_operations pcie_procfs_ ## name ## _fops = { \
+		.read = pcie_procfs_ ## name ## _read,                        \
+		.write = pcie_procfs_ ## name ## _write,                      \
+		.open = pcie_procfs_open_file_generic,                     \
+		.llseek = generic_file_llseek                                 \
 	}
 
 

@@ -30,7 +30,7 @@ struct slsi_vif;
 #define SLSI_PROCFS_SET_UID_GID(entry)
 #endif
 
-#define SLSI_PDE_DATA(inode) PDE_DATA(inode)
+#define SLSI_pde_data(inode) pde_data(inode)
 
 /* procfs operations */
 int slsi_create_proc_dir(struct slsi_dev *sdev);
@@ -43,7 +43,7 @@ int slsi_procfs_open_file_generic(struct inode *inode, struct file *file);
 	static int slsi_procfs_ ## name ## _show(struct seq_file *m, void *v);              \
 	static int slsi_procfs_ ## name ## _open(struct inode *inode, struct file *file)    \
 	{                                                                                   \
-		return single_open(file, slsi_procfs_  ## name ## _show, SLSI_PDE_DATA(inode)); \
+		return single_open(file, slsi_procfs_  ## name ## _show, SLSI_pde_data(inode)); \
 	}                                                                                   \
 	static const struct proc_ops slsi_procfs_ ## name ## _fops = {               \
 		.proc_open = slsi_procfs_ ## name ## _open,                                      \
@@ -56,7 +56,7 @@ int slsi_procfs_open_file_generic(struct inode *inode, struct file *file);
 	static int slsi_procfs_ ## name ## _show(struct seq_file *m, void *v);              \
 	static int slsi_procfs_ ## name ## _open(struct inode *inode, struct file *file)    \
 	{                                                                                   \
-		return single_open(file, slsi_procfs_  ## name ## _show, SLSI_PDE_DATA(inode)); \
+		return single_open(file, slsi_procfs_  ## name ## _show, SLSI_pde_data(inode)); \
 	}                                                                                   \
 	static const struct file_operations slsi_procfs_ ## name ## _fops = {               \
 		.open = slsi_procfs_ ## name ## _open,                                      \

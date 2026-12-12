@@ -21,6 +21,7 @@
 #include <linux/proc_fs.h>
 #include <asm/io.h>
 #include <asm/termios.h>
+#include <linux/wakelock.h>
 #include <linux/delay.h>
 #include <linux/skbuff.h>
 #include <linux/rfkill.h>

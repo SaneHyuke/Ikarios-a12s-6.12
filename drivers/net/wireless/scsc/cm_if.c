@@ -1099,7 +1099,7 @@ void slsi_sm_wlan_service_close(struct slsi_dev *sdev)
 
 	SLSI_INFO_NODEV("Closing WLAN service. Service is %d\n",sdev->service);
 
-	sprintf(log_to_sys_error_buffer, "%s: Closing WLAN service. Service is %d\n", __func__, sdev->service);
+	sprintf(log_to_sys_error_buffer, "%s: Closing WLAN service. Service is %p\n", __func__, sdev->service);
 	slsi_add_log_to_system_error_buffer(sdev, log_to_sys_error_buffer);
 
 	if (sdev->service){

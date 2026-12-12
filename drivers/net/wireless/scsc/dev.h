@@ -1376,11 +1376,11 @@ struct slsi_dev {
 	struct scsc_wake_lock			wlan_wl_roam;
 	struct scsc_wake_lock			wlan_wl_init;
 #else
-	struct scsc_wake_lock                        wlan_wl;
-	struct scsc_wake_lock                        wlan_wl_mlme;
-	struct scsc_wake_lock                        wlan_wl_ma;
-	struct scsc_wake_lock                        wlan_wl_roam;
-	struct scsc_wake_lock                        wlan_wl_init;
+	struct wake_lock                        wlan_wl;
+	struct wake_lock                        wlan_wl_mlme;
+	struct wake_lock                        wlan_wl_ma;
+	struct wake_lock                        wlan_wl_roam;
+	struct wake_lock                        wlan_wl_init;
 #endif
 #endif
 	struct slsi_sig_send       sig_wait;

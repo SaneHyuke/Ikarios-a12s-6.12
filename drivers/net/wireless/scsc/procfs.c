@@ -20,7 +20,7 @@
 
 int slsi_procfs_open_file_generic(struct inode *inode, struct file *file)
 {
-	file->private_data = SLSI_PDE_DATA(inode);
+	file->private_data = SLSI_pde_data(inode);
 	return 0;
 }
 

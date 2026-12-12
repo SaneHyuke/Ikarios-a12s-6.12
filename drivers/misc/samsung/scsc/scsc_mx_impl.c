@@ -38,6 +38,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 
 struct scsc_mx {
@@ -73,7 +74,7 @@ struct scsc_mx {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 	struct scsc_wake_lock   scsc_mx_wl_request_firmware;
 #else
-	struct scsc_wake_lock        scsc_mx_wl_request_firmware;
+	struct wake_lock        scsc_mx_wl_request_firmware;
 #endif
 };
 

@@ -13,6 +13,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #include <linux/cdev.h>
 
@@ -252,9 +253,9 @@ struct scsc_bt_service {
         struct scsc_wake_lock	       write_wake_lock;
         struct scsc_wake_lock	       service_wake_lock;
 #else
-	struct scsc_wake_lock               read_wake_lock;
-	struct scsc_wake_lock               write_wake_lock;
-	struct scsc_wake_lock               service_wake_lock;
+	struct wake_lock               read_wake_lock;
+	struct wake_lock               write_wake_lock;
+	struct wake_lock               service_wake_lock;
 #endif
 	size_t                         write_wake_lock_count;
 	size_t                         write_wake_unlock_count;
@@ -359,9 +360,9 @@ struct scsc_ant_service {
         struct scsc_wake_lock               write_wake_lock;
         struct scsc_wake_lock               service_wake_lock;
 #else
-	struct scsc_wake_lock               read_wake_lock;
-	struct scsc_wake_lock               write_wake_lock;
-	struct scsc_wake_lock               service_wake_lock;
+	struct wake_lock               read_wake_lock;
+	struct wake_lock               write_wake_lock;
+	struct wake_lock               service_wake_lock;
 #endif
 	size_t                         write_wake_lock_count;
 	size_t                         write_wake_unlock_count;

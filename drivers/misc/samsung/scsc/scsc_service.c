@@ -12,6 +12,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #endif
 #include <scsc/scsc_mx.h>

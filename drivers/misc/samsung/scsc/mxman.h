@@ -19,6 +19,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #endif
 struct mxman;
@@ -87,8 +88,8 @@ struct mxman {
 	struct scsc_wake_lock	failure_recovery_wake_lock; /* For recovery from chip restart */
 	struct scsc_wake_lock	syserr_recovery_wake_lock; /* For recovery from syserr sub-system restart */
 #else
-	struct scsc_wake_lock	failure_recovery_wake_lock; /* For recovery from chip restart */
-	struct scsc_wake_lock	syserr_recovery_wake_lock; /* For recovery from syserr sub-system restart */
+	struct wake_lock	failure_recovery_wake_lock; /* For recovery from chip restart */
+	struct wake_lock	syserr_recovery_wake_lock; /* For recovery from syserr sub-system restart */
 #endif
 #endif
 	u32			rf_hw_ver;

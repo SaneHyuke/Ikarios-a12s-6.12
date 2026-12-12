@@ -60,6 +60,17 @@
 			reg = <0x0 0x90000000 0x4b000>;
 			no-map;
 		};
+
+		/*
+		 * SCSC shared-memory window: size only, as in
+		 * s5e3830.dts (exynos850-5.10 ref) and the A21S
+		 * exynos3830.dts; platform_mif_3830 registers it via
+		 * RESERVEDMEM_OF_DECLARE("exynos,wifibt_if").
+		 */
+		wifibt_if: wifibt-if {
+			compatible = "exynos,wifibt_if";
+			size = <0xc00000>;
+		};
 	};
 
 	arm-pmu {
@@ -376,6 +387,59 @@
 			baaw,values = <0x00 0x40300 0x40900 0x11900 0x80000003>;
 			smc-required = "true";
 			chub-dfs-gov = "disabled";
+		};
+
+		/*
+		 * SCSC Wi-Fi/BT syscons + device node, from
+		 * exynos3830.dts in the A21S 6.1 tree (values cross-checked
+		 * against s5e3830.dts in the exynos850-5.10 reference).
+		 * The i3c_apm_pmic syscon is the same 0x11a50000/0x1800
+		 * window already mapped as cp_vgpio_syscon above, so no
+		 * duplicate node is created for it.
+		 */
+		dbus_baaw: syscon@14c20000 {
+			compatible = "dbus_baaw", "syscon";
+			reg = <0x14c20000 0x300>;
+		};
+
+		pbus_baaw: syscon@14c30000 {
+			compatible = "pbus_baaw", "syscon";
+			reg = <0x14c30000 0x300>;
+		};
+
+		wlbt_remap: syscon@14c50000 {
+			compatible = "wlbt_remap", "syscon";
+			reg = <0x14c50000 0x500>;
+		};
+
+		boot_cfg: syscon@14c60000 {
+			compatible = "boot_cfg", "syscon";
+			reg = <0x14c60000 0x1200>;
+		};
+
+		scsc_wifibt: scsc_wifibt@119c0000 {
+			compatible = "samsung,scsc_wifibt";
+			reg = <0x119c0000 0x180>;
+			interrupts = <GIC_SPI 54 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 38 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 230 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 231 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "MBOX", "ALIVE", "CFG_REQ", "WDOG";
+			memory-region = <&wifibt_if>;
+			samsung,syscon-phandle = <&pmu_system_controller>;
+			samsung,i3c_apm_pmic-syscon-phandle = <&cp_vgpio_syscon>;
+			samsung,dbus_baaw-syscon-phandle = <&dbus_baaw>;
+			samsung,pbus_baaw-syscon-phandle = <&pbus_baaw>;
+			samsung,wlbt_remap-syscon-phandle = <&wlbt_remap>;
+			samsung,boot_cfg-syscon-phandle = <&boot_cfg>;
+			qos_table = <0x664b8 0x186a0 0x62638 0xe4840 0xf78f0 0x82208
+				     0xde2b0 0x196400 0x1fefc8 0xa2d78 0x1a94b0 0x234f10>;
+		};
+
+		scsc_bt_qos {
+			compatible = "samsung,scsc_bt_qos";
+			bluetooth_qos = <0x186a00 0x66c88 0x20788 0x7bc78 0x0a 0xa2990
+					 0x61a80 0x118c30 0x14 0xf4240 0x82208 0x21b8d0>;
 		};
 
 		watchdog_cl0: watchdog@10050000 {

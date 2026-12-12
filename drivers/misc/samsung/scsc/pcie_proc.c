@@ -17,7 +17,7 @@ struct pcie_mif              *pcie_global;
 
 static int pcie_procfs_open_file_generic(struct inode *inode, struct file *file)
 {
-	file->private_data = PCIE_PDE_DATA(inode);
+	file->private_data = PCIE_pde_data(inode);
 	return 0;
 }
 

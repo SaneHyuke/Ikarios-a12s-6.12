@@ -7,7 +7,7 @@
 #include "scsc_wifilogger_ring_pktfate.h"
 
 /* Uses */
-#include <stdarg.h>
+#include <linux/stdarg.h>
 #include "scsc_wifilogger_internal.h"
 
 static bool pktfate_monitor_started;

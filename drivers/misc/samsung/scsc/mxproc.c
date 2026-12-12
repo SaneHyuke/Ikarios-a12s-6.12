@@ -64,7 +64,7 @@
 	}
 #endif
 
-#define MX_PDE_DATA(inode) PDE_DATA(inode)
+#define MX_pde_data(inode) pde_data(inode)
 
 #define MX_PROCFS_SET_UID_GID(_entry) \
 	do { \
@@ -88,7 +88,7 @@ static const char *procdir_info = "driver/mxman_info";
 
 static int mx_procfs_generic_open(struct inode *inode, struct file *file)
 {
-	file->private_data = MX_PDE_DATA(inode);
+	file->private_data = MX_pde_data(inode);
 	return 0;
 }
 

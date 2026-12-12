@@ -294,7 +294,7 @@ static int hip4_proc_show_history(struct seq_file *m, void *v)
 
 static int hip4_proc_history_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, hip4_proc_show_history, PDE_DATA(inode));
+	return single_open(file, hip4_proc_show_history, pde_data(inode));
 }
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
@@ -446,7 +446,7 @@ static int hip4_proc_show(struct seq_file *m, void *v)
 
 static int hip4_proc_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, hip4_proc_show, PDE_DATA(inode));
+	return single_open(file, hip4_proc_show, pde_data(inode));
 }
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
@@ -491,7 +491,7 @@ static int hip4_proc_jitter_show(struct seq_file *m, void *v)
 
 static int hip4_proc_jitter_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, hip4_proc_jitter_show, PDE_DATA(inode));
+	return single_open(file, hip4_proc_jitter_show, pde_data(inode));
 }
 
 static ssize_t hip4_proc_jitter_clear(struct file *file, const char __user *user_buf, size_t count, loff_t *ppos)
@@ -2425,7 +2425,7 @@ int hip4_init(struct slsi_hip4 *hip)
 		rcu_read_unlock();
 		return -EINVAL;
 	}
-	netif_napi_add(dev, &hip->hip_priv->napi, hip4_napi_poll);
+	netif_napi_add(dev, &hip->hip_priv->napi, hip4_napi_poll, NAPI_POLL_WEIGHT);
 	rcu_read_unlock();
 #else
 	/* TOHOST Handler allocator */

@@ -18,7 +18,7 @@
 #define AID_MX  0444
 #endif
 
-#define LOG_COLLECT_PDE_DATA(inode) PDE_DATA(inode)
+#define LOG_COLLECT_pde_data(inode) pde_data(inode)
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
 #define LOG_COLLECT_PROCFS_RW_FILE_OPS(name)                                           \

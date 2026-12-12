@@ -8,6 +8,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #include <linux/string.h>
 #include <linux/delay.h>
@@ -44,7 +45,7 @@ static DEFINE_MUTEX(sable_lock);
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 static struct scsc_wake_lock wlbtd_wakelock;
 #else
-static struct scsc_wake_lock wlbtd_wakelock;
+static struct wake_lock wlbtd_wakelock;
 #endif
 
 const char *response_code_to_str(enum scsc_wlbtd_response_codes response_code)

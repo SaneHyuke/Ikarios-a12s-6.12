@@ -13,7 +13,7 @@ static struct proc_dir_entry *procfs_dir;
 
 static int log_collect_procfs_open_file_generic(struct inode *inode, struct file *file)
 {
-	file->private_data = LOG_COLLECT_PDE_DATA(inode);
+	file->private_data = LOG_COLLECT_pde_data(inode);
 	return 0;
 }
 

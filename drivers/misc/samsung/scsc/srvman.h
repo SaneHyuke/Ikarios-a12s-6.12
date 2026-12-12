@@ -11,6 +11,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #endif
 
@@ -52,7 +53,7 @@ struct srvman {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 	struct scsc_wake_lock sm_wake_lock;
 #else
-	struct scsc_wake_lock sm_wake_lock;
+	struct wake_lock sm_wake_lock;
 #endif
 #endif
 };

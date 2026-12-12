@@ -25,6 +25,7 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 4, 0))
 #include <scsc/scsc_wakelock.h>
 #else
+#include <linux/wakelock.h>
 #endif
 #include <linux/delay.h>
 #include <linux/seq_file.h>
@@ -2481,7 +2482,7 @@ static int __init scsc_bt_module_init(void)
 		return ret;
 	}
 
-	common_service.class = class_create( "scsc_char");
+	common_service.class = class_create(THIS_MODULE, "scsc_char");
 	if (IS_ERR(common_service.class)) {
 		ret = PTR_ERR(common_service.class);
 		goto error;
@@ -2570,7 +2571,7 @@ static int __init scsc_bt_module_init(void)
 	spin_lock_init(&bt_service.avdtp_detect.fw_write_lock);
 
 #if defined(CONFIG_ARCH_EXYNOS) || defined(CONFIG_ARCH_EXYNOS9)
-	sprintf(bluetooth_address_fallback, "%02X:%02X:%02X:%02X:%02X:%02X",
+	sprintf(bluetooth_address_fallback, "%02llX:%02llX:%02llX:%02llX:%02llX:%02llX",
 	       (exynos_soc_info.unique_id & 0x000000FF0000) >> 16,
 	       (exynos_soc_info.unique_id & 0x00000000FF00) >> 8,
 	       (exynos_soc_info.unique_id & 0x0000000000FF) >> 0,
